@@ -21,6 +21,18 @@ option(
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(QtAgentSafe)
 
+set(AKRION_PLATFORM "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
+set(AKRION_BUILD_ID "qt${Qt6_VERSION}-${CMAKE_CXX_COMPILER_ID}${CMAKE_CXX_COMPILER_VERSION}-${CMAKE_SIZEOF_VOID_P}-${CMAKE_BUILD_TYPE}")
+add_library(akrion-sdk INTERFACE)
+target_include_directories(akrion-sdk INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(akrion-sdk INTERFACE Qt6::Core)
+target_compile_definitions(akrion-sdk INTERFACE AKRION_PLATFORM="${AKRION_PLATFORM}" AKRION_BUILD_ID="${AKRION_BUILD_ID}")
+qt_wrap_cpp(host_moc src/host/runtime.h)
+add_library(akrion-host STATIC src/host/runtime.cpp ${host_moc})
+set_target_properties(akrion-host PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
+target_include_directories(akrion-host PUBLIC src)
+target_link_libraries(akrion-host PUBLIC akrion-sdk)
+
 set(AKRION_CORE_SOURCES
     src/core/types.cpp
     src/core/types.h
@@ -103,6 +115,21 @@ set_target_properties(akrion-gui PROPERTIES WIN32_EXECUTABLE TRUE MACOSX_BUNDLE 
 
 include(CTest)
 if(BUILD_TESTING)
+    qt_wrap_cpp(fixture_moc tests/fixtures/plugin.h OPTIONS "-I${CMAKE_CURRENT_SOURCE_DIR}/include")
+    add_library(akrion-fixture MODULE tests/fixtures/plugin.cpp ${fixture_moc})
+    set_target_properties(akrion-fixture PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
+    target_link_libraries(akrion-fixture PRIVATE akrion-sdk)
+    set_target_properties(akrion-fixture PROPERTIES PREFIX "" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/fixtures/test.fixture" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/fixtures/test.fixture")
+    file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/fixtures/test.fixture/plugin.json" CONTENT
+        "{\"id\":\"test.fixture\",\"name\":\"Test fixture\",\"version\":\"1.0.0\",\"api\":2,\"platform\":\"${AKRION_PLATFORM}\",\"build\":\"${AKRION_BUILD_ID}\",\"entry\":\"$<TARGET_FILE_NAME:akrion-fixture>\",\"requires\":[]}")
+    add_executable(akrion-host-tests tests/host_tests.cpp)
+    set_target_properties(akrion-host-tests PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
+    target_link_libraries(akrion-host-tests PRIVATE akrion-host)
+    add_dependencies(akrion-host-tests akrion-fixture)
+    add_test(NAME akrion-host-tests COMMAND akrion-host-tests "$<TARGET_FILE_DIR:akrion-fixture>")
+    set_tests_properties(akrion-host-tests PROPERTIES
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+
     add_executable(akrion-package-tests tests/runpackage_tests.cpp)
     set_target_properties(akrion-package-tests PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
     target_link_libraries(akrion-package-tests PRIVATE akrion-core Qt6::Core)
