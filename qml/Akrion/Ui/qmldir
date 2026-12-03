@@ -1,0 +1,12 @@
+module Akrion.Ui
+singleton Theme 1.0 Theme.qml
+Label 1.0 Label.qml
+Icon 1.0 Icon.qml
+Button 1.0 Button.qml
+TextField 1.0 TextField.qml
+ComboBox 1.0 ComboBox.qml
+CheckBox 1.0 CheckBox.qml
+ScrollBar 1.0 ScrollBar.qml
+ScrollView 1.0 ScrollView.qml
+Divider 1.0 Divider.qml
+Dialog 1.0 Dialog.qml
