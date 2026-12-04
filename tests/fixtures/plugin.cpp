@@ -1,4 +1,5 @@
 #include "plugin.h"
+#include "ndjson_checks.h"
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QFile>
@@ -7,6 +8,9 @@
 using namespace akrion;
 bool Fixture::start(sdk::Host &h, QString *error) {
     host = &h;
+    host->addCommand("fixture-ndjson-check", [this](const QStringList &) {
+        return checkNdjsonStream(*host);
+    });
     host->addCommand("fixture-ping", [](const QStringList &) {
         QTextStream(stdout) << "alive\n";
         return 0;
