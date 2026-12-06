@@ -1,4 +1,5 @@
 #include "plugin.h"
+#include "algorithm_checks.h"
 #include "serial_checks.h"
 #include "ndjson_checks.h"
 #include <QCoreApplication>
@@ -9,6 +10,9 @@
 using namespace akrion;
 bool Fixture::start(sdk::Host &h, QString *error) {
     host = &h;
+    host->addCommand("fixture-algorithm-check", [this](const QStringList &) {
+        return checkAlgorithmSource(*host);
+    });
     host->addCommand("fixture-serial-check", [this](const QStringList &) {
         return checkSerialSource(*host);
     });
