@@ -155,6 +155,10 @@ target_link_libraries(akrion-serial PRIVATE Qt6::SerialPort)
 akrion_plugin(algorithms ${source_panel_moc})
 target_link_libraries(akrion-algorithms PRIVATE akrion-core)
 
+qt_wrap_cpp(record_moc src/plugins/records/recorder.h)
+akrion_plugin(records src/plugins/records/recorder.cpp src/plugins/records/commands.cpp ${record_moc})
+target_link_libraries(akrion-records PRIVATE akrion-core)
+
 include(CTest)
 if(BUILD_TESTING)
     add_executable(akrion-algorithms-plugin-tests tests/algorithms_plugin_tests.cpp)
