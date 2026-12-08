@@ -155,6 +155,10 @@ target_link_libraries(akrion-serial PRIVATE Qt6::SerialPort)
 akrion_plugin(algorithms ${source_panel_moc})
 target_link_libraries(akrion-algorithms PRIVATE akrion-core)
 
+qt_wrap_cpp(wave_moc src/gui/waveformcontroller.h src/gui/waveformview.h)
+akrion_plugin(waveform src/gui/waveformcontroller.cpp src/gui/waveformbuffer.cpp src/gui/waveformview.cpp ${wave_moc})
+target_link_libraries(akrion-waveform PRIVATE Qt6::Gui Qt6::Quick Qt6::Qml)
+
 qt_wrap_cpp(record_moc src/plugins/records/recorder.h)
 akrion_plugin(records src/plugins/records/recorder.cpp src/plugins/records/commands.cpp ${record_moc})
 target_link_libraries(akrion-records PRIVATE akrion-core)
