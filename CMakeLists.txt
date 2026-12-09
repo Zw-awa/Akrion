@@ -1,26 +1,11 @@
 cmake_minimum_required(VERSION 3.24)
-
-project(Akrion VERSION 0.2.0 LANGUAGES C CXX)
+project(Akrion VERSION 0.3.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
-
+set(CMAKE_AUTOMOC OFF)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 SerialPort)
-qt_standard_project_setup(REQUIRES 6.5)
-
-set(_qt_agent_safe_default OFF)
-if(DEFINED ENV{CODEX_THREAD_ID})
-    set(_qt_agent_safe_default ON)
-endif()
-option(
-    QT_AGENT_SAFE_BUILD
-    "Avoid CMake autogen subprocesses in restricted agent environments"
-    ${_qt_agent_safe_default}
-)
-
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
-include(QtAgentSafe)
-
+option(QT_AGENT_SAFE_BUILD "Use explicit Qt code generation" ON)
 set(AKRION_PLATFORM "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
 set(AKRION_BUILD_ID "qt${Qt6_VERSION}-${CMAKE_CXX_COMPILER_ID}${CMAKE_CXX_COMPILER_VERSION}-${CMAKE_SIZEOF_VOID_P}-${CMAKE_BUILD_TYPE}")
 add_library(akrion-sdk INTERFACE)
@@ -29,10 +14,29 @@ target_link_libraries(akrion-sdk INTERFACE Qt6::Core)
 target_compile_definitions(akrion-sdk INTERFACE AKRION_PLATFORM="${AKRION_PLATFORM}" AKRION_BUILD_ID="${AKRION_BUILD_ID}")
 qt_wrap_cpp(host_moc src/host/runtime.h)
 add_library(akrion-host STATIC src/host/runtime.cpp ${host_moc})
-set_target_properties(akrion-host PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
 target_include_directories(akrion-host PUBLIC src)
 target_link_libraries(akrion-host PUBLIC akrion-sdk)
-
+add_executable(akrion src/cli/main.cpp)
+target_link_libraries(akrion PRIVATE akrion-host)
+qt_add_executable(akrion-gui src/main.cpp)
+qt_wrap_cpp(appearance_moc src/gui/appearance.h)
+add_library(akrion-appearance STATIC src/gui/appearance.cpp ${appearance_moc})
+target_include_directories(akrion-appearance PUBLIC src)
+target_link_libraries(akrion-appearance PUBLIC Qt6::Gui)
+qt_wrap_cpp(windowframe_moc src/gui/windowframe.h)
+add_library(akrion-window-frame STATIC src/gui/windowframe.cpp ${windowframe_moc})
+target_include_directories(akrion-window-frame PUBLIC src)
+target_link_libraries(akrion-window-frame PUBLIC Qt6::Gui)
+if(WIN32)
+    target_link_libraries(akrion-window-frame PRIVATE dwmapi user32)
+endif()
+target_link_libraries(akrion-gui PRIVATE akrion-appearance akrion-window-frame)
+qt_add_resources(akrion-gui shell PREFIX "/qml" FILES qml/Shell.qml)
+file(GLOB ui_qml CONFIGURE_DEPENDS "qml/Akrion/Ui/*")
+qt_add_resources(akrion-gui ui PREFIX "/qt/qml" BASE qml FILES ${ui_qml})
+install(DIRECTORY qml/Akrion DESTINATION share/akrion/qml)
+target_link_libraries(akrion-gui PRIVATE akrion-host Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2)
+set_target_properties(akrion-gui PROPERTIES WIN32_EXECUTABLE TRUE MACOSX_BUNDLE TRUE)
 set(AKRION_CORE_SOURCES
     src/core/types.cpp
     src/core/types.h
@@ -65,63 +69,6 @@ target_include_directories(akrion-core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(akrion-core PUBLIC Qt6::Core Qt6::SerialPort)
 
-qt_add_executable(akrion src/cli/main.cpp)
-set_target_properties(akrion PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
-target_link_libraries(akrion PRIVATE akrion-core Qt6::Core Qt6::SerialPort)
-
-set(AKRION_GUI_SOURCES
-    src/main.cpp
-    src/gui/appcontroller.cpp
-    src/gui/appcontroller.h
-    src/gui/waveformbuffer.cpp
-    src/gui/waveformbuffer.h
-    src/gui/waveformcontroller.cpp
-    src/gui/waveformcontroller.h
-    src/gui/waveformview.cpp
-    src/gui/waveformview.h
-)
-set(AKRION_QML_FILES
-    qml/Main.qml
-    qml/MetricTile.qml
-    qml/WaveformPanel.qml
-)
-foreach(_qml_file IN LISTS AKRION_QML_FILES)
-    get_filename_component(_qml_name "${_qml_file}" NAME)
-    set_source_files_properties("${_qml_file}" PROPERTIES QT_RESOURCE_ALIAS "${_qml_name}")
-endforeach()
-
-qt_agent_add_qml_executable(akrion-gui
-    URI Akrion
-    VERSION 1.0
-    RESOURCE_PREFIX "/qml"
-    RESOURCE_BASE "${CMAKE_CURRENT_SOURCE_DIR}"
-    SOURCES ${AKRION_GUI_SOURCES}
-    MOC_HEADERS
-        src/gui/appcontroller.h
-        src/gui/waveformcontroller.h
-        src/gui/waveformview.h
-    QML_FILES ${AKRION_QML_FILES}
-)
-target_link_libraries(akrion-gui PRIVATE
-    akrion-core
-    Qt6::Core
-    Qt6::Gui
-    Qt6::Qml
-    Qt6::Quick
-    Qt6::QuickControls2
-    Qt6::SerialPort
-)
-set_target_properties(akrion-gui PROPERTIES WIN32_EXECUTABLE TRUE MACOSX_BUNDLE TRUE)
-
-qt_wrap_cpp(appearance_moc src/gui/appearance.h)
-add_library(akrion-appearance STATIC src/gui/appearance.cpp ${appearance_moc})
-set_target_properties(akrion-appearance PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
-target_include_directories(akrion-appearance PUBLIC src)
-target_link_libraries(akrion-appearance PUBLIC Qt6::Gui)
-target_link_libraries(akrion-gui PRIVATE akrion-appearance)
-file(GLOB ui_qml CONFIGURE_DEPENDS "qml/Akrion/Ui/*")
-qt_add_resources(akrion-gui ui PREFIX "/qt/qml" BASE qml FILES ${ui_qml})
-install(DIRECTORY qml/Akrion DESTINATION share/akrion/qml)
 
 function(akrion_plugin name)
     qt_wrap_cpp(plugin_moc "src/plugins/${name}/plugin.h" OPTIONS "-I${CMAKE_CURRENT_SOURCE_DIR}/include" "-I${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -145,24 +92,19 @@ function(akrion_plugin name)
         install(FILES "src/plugins/${name}/Panel.qml" DESTINATION "bin/bundled/akrion.${name}")
     endif()
 endfunction()
+qt_wrap_cpp(source_panel_moc src/plugins/common/sourcepanel.h)
 akrion_plugin(ndjson)
 target_link_libraries(akrion-ndjson PRIVATE akrion-core)
-
-qt_wrap_cpp(source_panel_moc src/plugins/common/sourcepanel.h)
 akrion_plugin(serial ${source_panel_moc})
 target_link_libraries(akrion-serial PRIVATE Qt6::SerialPort)
-
 akrion_plugin(algorithms ${source_panel_moc})
 target_link_libraries(akrion-algorithms PRIVATE akrion-core)
-
 qt_wrap_cpp(wave_moc src/gui/waveformcontroller.h src/gui/waveformview.h)
 akrion_plugin(waveform src/gui/waveformcontroller.cpp src/gui/waveformbuffer.cpp src/gui/waveformview.cpp ${wave_moc})
 target_link_libraries(akrion-waveform PRIVATE Qt6::Gui Qt6::Quick Qt6::Qml)
-
 qt_wrap_cpp(record_moc src/plugins/records/recorder.h)
 akrion_plugin(records src/plugins/records/recorder.cpp src/plugins/records/commands.cpp ${record_moc})
 target_link_libraries(akrion-records PRIVATE akrion-core)
-
 include(CTest)
 if(BUILD_TESTING)
     add_executable(akrion-algorithms-plugin-tests tests/algorithms_plugin_tests.cpp)
@@ -188,11 +130,6 @@ if(BUILD_TESTING)
     add_test(NAME akrion-ndjson-plugin-tests COMMAND akrion-ndjson-plugin-tests "$<TARGET_FILE_DIR:akrion-ndjson>" "$<TARGET_FILE_DIR:akrion-fixture>")
     set_tests_properties(akrion-ndjson-plugin-tests PROPERTIES ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
 
-    add_executable(akrion-appearance-tests tests/appearance_tests.cpp)
-    set_target_properties(akrion-appearance-tests PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
-    target_link_libraries(akrion-appearance-tests PRIVATE akrion-appearance)
-    add_test(NAME akrion-appearance-tests COMMAND akrion-appearance-tests)
-    set_tests_properties(akrion-appearance-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     add_executable(akrion-ui-module-tests tests/ui_module_tests.cpp)
     set_target_properties(akrion-ui-module-tests PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
     target_link_libraries(akrion-ui-module-tests PRIVATE akrion-appearance Qt6::Qml Qt6::Quick Qt6::QuickControls2)
@@ -200,13 +137,6 @@ if(BUILD_TESTING)
     add_test(NAME akrion-ui-module-tests COMMAND akrion-ui-module-tests)
     set_tests_properties(akrion-ui-module-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
 
-    qt_wrap_cpp(fixture_moc tests/fixtures/plugin.h OPTIONS "-I${CMAKE_CURRENT_SOURCE_DIR}/include")
-    add_library(akrion-fixture MODULE tests/fixtures/plugin.cpp ${fixture_moc})
-    set_target_properties(akrion-fixture PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
-    target_link_libraries(akrion-fixture PRIVATE akrion-sdk)
-    set_target_properties(akrion-fixture PROPERTIES PREFIX "" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/fixtures/test.fixture" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/fixtures/test.fixture")
-    file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/fixtures/test.fixture/plugin.json" CONTENT
-        "{\"id\":\"test.fixture\",\"name\":\"Test fixture\",\"version\":\"1.0.0\",\"api\":2,\"platform\":\"${AKRION_PLATFORM}\",\"build\":\"${AKRION_BUILD_ID}\",\"entry\":\"$<TARGET_FILE_NAME:akrion-fixture>\",\"requires\":[]}")
     add_executable(akrion-host-tests tests/host_tests.cpp)
     set_target_properties(akrion-host-tests PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
     target_link_libraries(akrion-host-tests PRIVATE akrion-host)
@@ -215,6 +145,43 @@ if(BUILD_TESTING)
     set_tests_properties(akrion-host-tests PROPERTIES
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
 
+    qt_add_executable(akrion-workbench-tests tests/workbench_tests.cpp)
+    target_link_libraries(akrion-workbench-tests PRIVATE akrion-host akrion-appearance akrion-window-frame Qt6::Qml Qt6::Quick Qt6::QuickControls2)
+    qt_add_resources(akrion-workbench-tests test_shell PREFIX "/qml" FILES qml/Shell.qml)
+    qt_add_resources(akrion-workbench-tests test_ui PREFIX "/qt/qml" BASE qml FILES ${ui_qml})
+    add_test(NAME akrion-workbench-tests COMMAND akrion-workbench-tests)
+    set_tests_properties(akrion-workbench-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+    add_executable(akrion-appearance-tests tests/appearance_tests.cpp)
+    target_link_libraries(akrion-appearance-tests PRIVATE akrion-appearance)
+    add_test(NAME akrion-appearance-tests COMMAND akrion-appearance-tests)
+    set_tests_properties(akrion-appearance-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+    add_executable(akrion-gui-runtime-tests tests/gui_runtime_tests.cpp)
+    target_link_libraries(akrion-gui-runtime-tests PRIVATE akrion-host Qt6::Gui)
+    add_test(NAME akrion-gui-runtime-tests COMMAND akrion-gui-runtime-tests)
+    set_tests_properties(akrion-gui-runtime-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+    add_executable(akrion-runtime-tests tests/runtime_tests.cpp)
+    target_link_libraries(akrion-runtime-tests PRIVATE akrion-host)
+    add_test(NAME akrion-runtime-tests COMMAND akrion-runtime-tests)
+    set_tests_properties(akrion-runtime-tests PROPERTIES ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+    add_executable(akrion-stream-benchmark tests/stream_benchmark.cpp src/gui/waveformcontroller.cpp src/gui/waveformbuffer.cpp ${wave_moc})
+    # Only the controller moc is needed; the view moc needs its implementation.
+    target_sources(akrion-stream-benchmark PRIVATE src/gui/waveformview.cpp)
+    target_link_libraries(akrion-stream-benchmark PRIVATE akrion-host akrion-core akrion-appearance akrion-window-frame Qt6::Gui Qt6::Quick Qt6::Qml Qt6::QuickControls2)
+    qt_add_resources(akrion-stream-benchmark bench_shell PREFIX "/qml" FILES qml/Shell.qml)
+    qt_add_resources(akrion-stream-benchmark bench_ui PREFIX "/qt/qml" BASE qml FILES ${ui_qml})
+    if(WIN32)
+        target_link_libraries(akrion-stream-benchmark PRIVATE psapi)
+    endif()
+    qt_wrap_cpp(fixture_moc tests/fixtures/plugin.h OPTIONS "-I${CMAKE_CURRENT_SOURCE_DIR}/include")
+    add_library(akrion-fixture MODULE tests/fixtures/plugin.cpp ${fixture_moc})
+    target_link_libraries(akrion-fixture PRIVATE akrion-sdk)
+    set_target_properties(akrion-fixture PROPERTIES PREFIX "" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/fixtures/test.fixture" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/fixtures/test.fixture")
+    file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/fixtures/test.fixture/plugin.json" CONTENT "{\"id\":\"test.fixture\",\"name\":\"Test fixture\",\"version\":\"1.0.0\",\"api\":2,\"platform\":\"${AKRION_PLATFORM}\",\"build\":\"${AKRION_BUILD_ID}\",\"entry\":\"$<TARGET_FILE_NAME:akrion-fixture>\",\"requires\":[]}")
+    find_package(Python3 COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME akrion-plugin-integration COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tests/plugin_integration.py" "${CMAKE_BINARY_DIR}")
+        set_tests_properties(akrion-plugin-integration PROPERTIES ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+    endif()
     add_executable(akrion-package-tests tests/runpackage_tests.cpp)
     set_target_properties(akrion-package-tests PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
     target_link_libraries(akrion-package-tests PRIVATE akrion-core Qt6::Core)
@@ -276,9 +243,7 @@ if(BUILD_TESTING)
     endif()
 endif()
 
+
 include(GNUInstallDirs)
-install(TARGETS akrion akrion-gui
-    BUNDLE DESTINATION .
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-)
-install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(TARGETS akrion akrion-gui BUNDLE DESTINATION . RUNTIME DESTINATION bin)
+install(DIRECTORY include/ DESTINATION include)
