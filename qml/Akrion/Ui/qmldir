@@ -1,4 +1,5 @@
 module Akrion.Ui
+WindowButton 1.0 WindowButton.qml
 singleton Theme 1.0 Theme.qml
 Label 1.0 Label.qml
 Icon 1.0 Icon.qml
