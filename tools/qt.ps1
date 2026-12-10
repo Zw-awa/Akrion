@@ -186,7 +186,10 @@ function Run-Cli {
 function Smoke-TestQt {
     Set-QtEnvironment
     Assert-Built
-    $smokeStore = Join-Path $buildDir "smoke-store"
+    $smokeRoot = Join-Path $buildDir ("smoke-" + [guid]::NewGuid().ToString('N'))
+    $env:AKRION_HOME = Join-Path $smokeRoot "plugins"
+    $smokeStore = Join-Path $smokeRoot "store"
+    $env:AKRION_STORE = $smokeStore
     & $cliExecutable doctor --json --store $smokeStore
     if ($LASTEXITCODE -ne 0) { throw "Akrion CLI smoke test failed with exit code $LASTEXITCODE" }
     $process = Start-Process -FilePath $guiExecutable -ArgumentList "--smoke-test" -WorkingDirectory (Split-Path -Parent $guiExecutable) -WindowStyle Hidden -Wait -PassThru
@@ -196,10 +199,6 @@ function Smoke-TestQt {
 
 function Deploy-Qt {
     Set-QtEnvironment
-    if ($useAgentSafe) {
-        throw "Qt deployment is unavailable in the restricted agent environment. Run tools/qt.ps1 deploy from a normal PowerShell terminal."
-    }
-
     # Always rebuild the selected local kit so deploy cannot package a stale build tree.
     Build-Qt
     Assert-Tool $deployExe "windeployqt"
@@ -222,7 +221,12 @@ function Deploy-Qt {
     & $deployExe --release --force --compiler-runtime --no-translations --qmldir (Join-Path $repoRoot "qml") --dir $distDir $distGui
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    $qtConf = "[Paths]`r`nPrefix=.`r`nPlugins=plugins`r`nQmlImports=qml`r`n"
+    Copy-Item -LiteralPath (Join-Path $buildDir "bundled") -Destination (Join-Path $distDir "bundled") -Recurse -Force
+    foreach ($module in Get-ChildItem -LiteralPath (Join-Path $distDir "bundled") -Recurse -Filter '*.dll') {
+        & $deployExe --release --force --compiler-runtime --no-translations --qmldir (Join-Path $repoRoot "src/plugins") --dir $distDir $module.FullName
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+    $qtConf = "[Paths]`r`nPrefix=.`r`nPlugins=.`r`nQmlImports=qml`r`n"
     [IO.File]::WriteAllText((Join-Path $distDir "qt.conf"), $qtConf,
                             (New-Object Text.UTF8Encoding($false)))
     Copy-Item -LiteralPath (Join-Path $repoRoot "LICENSE") -Destination $distDir -Force
