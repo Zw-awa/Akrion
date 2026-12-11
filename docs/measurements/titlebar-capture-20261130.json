@@ -1,0 +1,134 @@
+[
+  {
+    "name": "light-wave",
+    "requested_size": "1280x800",
+    "requested_scale": 1,
+    "dark": false,
+    "device_pixel_ratio": 1,
+    "height": 800,
+    "panels": 4,
+    "theme": "light",
+    "width": 1280
+  },
+  {
+    "name": "dark-wave",
+    "requested_size": "1280x800",
+    "requested_scale": 1,
+    "dark": true,
+    "device_pixel_ratio": 1,
+    "height": 800,
+    "panels": 4,
+    "theme": "dark",
+    "width": 1280
+  },
+  {
+    "name": "light-empty",
+    "requested_size": "1280x800",
+    "requested_scale": 1,
+    "dark": false,
+    "device_pixel_ratio": 1,
+    "height": 800,
+    "panels": 4,
+    "theme": "light",
+    "width": 1280
+  },
+  {
+    "name": "dark-settings",
+    "requested_size": "1280x800",
+    "requested_scale": 1,
+    "dark": true,
+    "device_pixel_ratio": 1,
+    "height": 800,
+    "panels": 4,
+    "theme": "dark",
+    "width": 1280
+  },
+  {
+    "name": "light-plugins",
+    "requested_size": "1280x800",
+    "requested_scale": 1,
+    "dark": false,
+    "device_pixel_ratio": 1,
+    "height": 800,
+    "panels": 4,
+    "theme": "light",
+    "width": 1280
+  },
+  {
+    "name": "records",
+    "requested_size": "1280x800",
+    "requested_scale": 1,
+    "dark": false,
+    "device_pixel_ratio": 1,
+    "height": 800,
+    "panels": 4,
+    "theme": "light",
+    "width": 1280
+  },
+  {
+    "name": "narrow-settings",
+    "requested_size": "640x400",
+    "requested_scale": 2,
+    "dark": false,
+    "device_pixel_ratio": 2,
+    "height": 400,
+    "panels": 4,
+    "theme": "light",
+    "width": 640
+  },
+  {
+    "name": "narrow-plugins",
+    "requested_size": "640x400",
+    "requested_scale": 2,
+    "dark": false,
+    "device_pixel_ratio": 2,
+    "height": 400,
+    "panels": 4,
+    "theme": "light",
+    "width": 640
+  },
+  {
+    "name": "narrow-wave",
+    "requested_size": "640x400",
+    "requested_scale": 2,
+    "dark": false,
+    "device_pixel_ratio": 2,
+    "height": 400,
+    "panels": 4,
+    "theme": "light",
+    "width": 640
+  },
+  {
+    "name": "empty-host",
+    "requested_size": "1280x800",
+    "requested_scale": 1,
+    "dark": false,
+    "device_pixel_ratio": 1,
+    "height": 800,
+    "panels": 0,
+    "theme": "light",
+    "width": 1280
+  },
+  {
+    "name": "empty-host-dark",
+    "requested_size": "1280x800",
+    "requested_scale": 1,
+    "dark": true,
+    "device_pixel_ratio": 1,
+    "height": 800,
+    "panels": 0,
+    "theme": "dark",
+    "width": 1280
+  },
+  {
+    "name": "independent-dark",
+    "requested_size": "1280x800",
+    "requested_scale": 1,
+    "dark": true,
+    "device_pixel_ratio": 1,
+    "height": 800,
+    "panels": 1,
+    "theme": "dark",
+    "width": 1280
+  }
+]
