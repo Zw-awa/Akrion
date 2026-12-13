@@ -1,72 +1,51 @@
 # Akrion
 
-English | [简体中文](README.zh-CN.md) · [Apache-2.0](LICENSE)
+[English](README.md) | [简体中文](README.zh-CN.md) · [Apache-2.0](LICENSE)
 
-Akrion aims to be an embedded-development tool that works out of the box and can be assembled around your needs. Waveforms, protocol decoding, and algorithm experiments are plugins. The official distribution preinstalls useful defaults; users can remove every functional plugin, keep the host, and install different capabilities.
+Akrion is an embedded development workbench for connecting to devices, viewing live data, and keeping a record of experiments. The default setup brings serial acquisition, waveform inspection, recording and replay together in one desktop application.
 
-## Why it exists
+## What you can do with Akrion
 
-Lessons learned while debugging should save somebody else the same trouble. Akrion shares those tools while leaving their users in control. Correctness, responsiveness, and understandable behaviour come first. Keep code simple without making users handle the complexity that was omitted.
+- Connect to a device over a serial port and inspect incoming data as waveforms.
+- Record and replay experiments, then revisit the data later.
+- Use the included algorithm demonstrations and NDJSON device protocol, or assemble a different set of capabilities with plugins.
+- Keep the tools you use and remove the ones you do not. The application can still start as an empty host, and removed plugins are not silently restored.
+- Open existing run directories and `.akrion` archives created by supported versions.
 
-## Useful defaults, including the freedom to remove them
+Akrion is useful when you need a practical desktop companion for embedded development: bring up a board, check its output, capture a session, and inspect it again without building a separate tool for every experiment.
 
-The default bundle contains serial acquisition, NDJSON decoding, waveforms, recording/replay, and algorithm demonstrations. It is installed on first launch. Users do not need to learn a plugin system to start working.
+## The workbench
 
-Official plugins use the public SDK. Every functional plugin can be disabled or uninstalled, leaving a valid empty host with plugin management and diagnostics. Removed plugins are never restored automatically. Advanced experiment comparison, algorithm-version tracking, and AI analysis are future optional extensions.
+The waveform is the main workspace, with device tools in a sidebar and channel information alongside the plot. Light, dark and system themes are available. The interface remembers panel and layout choices. Switching panels or themes does not stop an active capture.
 
-## Current implementation
+![Akrion light workbench](docs/images/workbench-light.png)
 
-The 0.3 development version uses the same native-plugin runtime in the GUI and CLI. Local package installation, removal, and enablement take effect after restart. Native modules must match the host's Qt/compiler build. There is no marketplace, scripting runtime, or live module unloading in this version.
-
-The workbench puts the waveform in the center, with one tool at a time in the left sidebar and a collapsible channel inspector. It starts ready for a connection without automatically running a demo. Sidebar widths, visibility and selected panels are remembered. The settings button offers Light (the initial default), Dark, Follow system and Reset layout. Switching tools or themes does not stop acquisition or recording. Ctrl+B toggles the tool sidebar; Ctrl+, opens settings.
-
-![Light workbench](docs/images/workbench-light.png)
-![Dark workbench](docs/images/workbench-dark.png)
-
-Existing waveform buffering, zoom, cursors, grouping, and discovery of channels actually present in data are retained. Existing run directories and `.akrion` archives remain readable. The workbench supports split resizing and tabs, without free docking or floating windows.
-
-**Plugin API 2:** the panel descriptor replaces the API 1 panel call. Old native plugins must be rebuilt; they are rejected before loading. Existing users can explicitly choose **Restore defaults** in plugin management to install the matching official bundle, then restart. The application never silently restores removed plugins. Theme and layout settings live in `AKRION_HOME/appearance.json`; uninstalling a plugin retains its layout preferences.
+![Akrion dark workbench](docs/images/workbench-dark.png)
 
 ## Quick start
 
-The title bar is drawn by Akrion and follows the workbench theme. Drag unused title space to move, double-click to maximize/restore, and resize from the edges or corners. The top-right controls minimize, maximize/restore and close; right-click the title area for the Windows system menu.
-
-Requires Qt 6.5+ Core, Gui, Qml, Quick, QuickControls2, SerialPort, CMake, and a matching compiler. On Windows the helper discovers a Qt MinGW installation; see `.env.example` to configure it.
+Akrion uses Qt 6.5 or newer with CMake and a compatible C++ toolchain. On Windows, the repository helper can discover a Qt MinGW installation; see `.env.example` if it needs configuration.
 
 ```powershell
 .\tools\qt.ps1 build
-.\tools\qt.ps1 test
-.\tools\qt.ps1 smoke
 .\tools\qt.ps1 run
+```
+
+To run the checks or use the command-line tools:
+
+```powershell
+.\tools\qt.ps1 test
 .\tools\qt.ps1 cli doctor --json
 .\tools\qt.ps1 cli plugins list
-.\tools\qt.ps1 cli init akrion.config.json
-.\tools\qt.ps1 cli demo --config akrion.config.json --duration 10 --json
 .\tools\qt.ps1 cli runs list --json
 ```
 
-CLI and GUI share plugin settings. The CLI does not create visual panels.
+The GUI also provides plugin management. Changes to installed or enabled plugins take effect after restarting Akrion. Native plugins run in the application process; install only plugins you trust.
 
-```powershell
-.\tools\qt.ps1 cli plugins install C:\path\to\trusted-plugin
-.\tools\qt.ps1 cli plugins disable akrion.waveform
-.\tools\qt.ps1 cli plugins uninstall akrion.algorithms
-.\tools\qt.ps1 cli plugins restore
-.\tools\qt.ps1 cli --safe plugins list
-```
+## Device data
 
-The GUI provides equivalent management controls. `akrion-gui --safe` starts only the host for recovery. Dependency removal reports affected plugins; `--cascade` confirms disabling them. Uninstallation preserves settings and experiment data. Package payloads already in use are retained on disk, but removed packages are not rediscovered on restart.
+The included NDJSON decoder accepts newline-terminated JSON frames. See the [NDJSON format and example](docs/ndjson.md). Other decoders can support different device formats.
 
-`AKRION_HOME` selects plugin state/packages/settings, `AKRION_STORE` selects experiment storage, and `AKRION_BUNDLES` overrides the default-bundle source. A local package contains `plugin.json`, a native library, and optional UI resources. Install trusted native code only: plugins share the process and are not crash or security isolated.
+## License
 
-See [NDJSON protocol](docs/ndjson.md) for the default device protocol. The host is not restricted to NDJSON; third-party decoders use the public SDK.
-
-## Architecture and direction
-
-- [Architecture and lifecycle](docs/architecture.md)
-- [Refactoring milestones and validation](docs/refactor-plan.md)
-- [Plugin SDK and standalone example](docs/plugin-sdk.md)
-- [Workbench validation, screenshots and performance](docs/ui-validation.md)
-- [Previous plugin-refactor measurements](docs/validation.md)
-
-These public documents supersede conflicting older internal designs; `docs/private` is not published. Further work focuses on real-device validation, plugin authoring, and default workflows. Marketplaces, scripts, and advanced experiments remain future work.
+Akrion is licensed under Apache License 2.0. See [LICENSE](LICENSE).
