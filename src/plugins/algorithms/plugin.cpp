@@ -1,3 +1,4 @@
+#include "host/cliresult.h"
 #include "plugin.h"
 #include "core/component_pipeline.h"
 #include <QElapsedTimer>
@@ -112,10 +113,12 @@ class DemoSource final : public sdk::Source {
 bool AlgorithmsPlugin::start(sdk::Host &host, QString *) {
     if (!host.addSource("akrion.demo", [] { return std::make_unique<DemoSource>(); }))
         return false;
-    if (!host.addCommand("components", [](const QStringList &) {
+    if (!host.addCommand("components", [](const QStringList &args) {
             QJsonArray a;
             for (auto d : core::ComponentRegistry::withBuiltins().all())
                 a.append(QJsonObject{{"id", d->id}, {"name", d->name}, {"version", d->version}});
+            if (args.contains("--headless"))
+                return akrion::host::cliResult("components", 0, a);
             QTextStream(stdout) << QJsonDocument(a).toJson();
             return 0;
         }))

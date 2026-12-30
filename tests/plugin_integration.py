@@ -143,6 +143,52 @@ class Plugins(unittest.TestCase):
         self.assertNotEqual(state.read_bytes(), original)
         self.assertFalse((state.parent / 'bundle-attempt.json').exists())
 
+    def test_manual_update_and_rollback(self):
+        package = self.package()
+        self.run_cli('plugins', 'install', package)
+        self.run_cli('plugins', 'disable', 'test.fixture')
+        self.change_manifest(package, version='1.1.0', requires=['missing.plugin'])
+        self.run_cli('plugins', 'update', 'test.fixture', package, code=2)
+        self.assertEqual(self.installed()['test.fixture']['version'], '1.0.0')
+        self.change_manifest(package, requires=[])
+        self.run_cli('--headless', 'plugins', 'update', 'test.fixture', package)
+        info = json.loads(self.run_cli('--headless', 'plugins', 'info', 'test.fixture'))['data']
+        self.assertEqual(info['origin'], 'manual')
+        self.assertEqual(info['version'], '1.1.0')
+        self.assertTrue(info['rollbackAvailable'])
+        self.assertFalse(info['enabled'])
+        self.run_cli('--safe', 'plugins', 'rollback', 'test.fixture')
+        self.assertEqual(self.installed()['test.fixture']['version'], '1.0.0')
+        self.run_cli('plugins', 'rollback', 'test.fixture', code=2)
+        self.run_cli('plugins', 'update', 'akrion.serial', package, code=2)
+
+    def test_headless_pipe_and_stream(self):
+        env = dict(self.env, QT_QPA_PLATFORM='missing-platform')
+        env.pop('DISPLAY', None)
+        def request(line, code=0):
+            result = subprocess.run([EXE, '--headless', '--stdin'], env=env, input=line + '\n',
+                                    capture_output=True, text=True, encoding='utf-8', timeout=15)
+            self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+            messages = [json.loads(row) for row in result.stdout.splitlines()]
+            self.assertEqual(messages[-1]['schema'], 'akrion.cli/1')
+            self.assertEqual(messages[-1]['ok'], code == 0)
+            return messages
+        for bad in ['{', '{"args":[]}', '{"args":[2]}', '{"args":["unknown"]}',
+                    '{"args":["record"]}', '{"args":["demo","--invalid"]}']:
+            request(bad, 2)
+        self.assertIsInstance(json.loads(self.run_cli('plugins', 'list', '--json')), list)
+        for command in ['commands', 'version', 'doctor', 'ports', 'components', 'plugins']:
+            request(json.dumps({'args': [command]}))
+        result = request('{"args":["demo","--duration","0.05"]}')
+        run = result[-1]['data']['run_id']
+        request(json.dumps({'args': ['validate', run]}))
+        replay = request(json.dumps({'args': ['replay', run, '--speed', '1000', '--frames']}))
+        self.assertGreater(len(replay), 2)
+        self.assertEqual(replay[0]['type'], 'started')
+        self.assertTrue(all(m['schema'] == 'akrion.cli.event/1' for m in replay[:-1]))
+        self.assertTrue(all(m['type'] == 'frame' for m in replay[1:-1]))
+        self.assertEqual(replay[-1]['data']['frames'], len(replay) - 2)
+
     def test_safe_mode_preserves_enabled_configuration(self):
         plugins=json.loads(self.run_cli('--safe','plugins','list'))
         self.assertTrue(all(p['enabled'] and not p['active'] for p in plugins))

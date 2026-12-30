@@ -13,7 +13,7 @@ Find versioned downloads in [GitHub Releases](https://github.com/Zw-awa/Akrion/r
 | Windows x64 download | How to use it |
 | --- | --- |
 | `Akrion-…-windows-x64-setup.exe` | Choose English or Simplified Chinese in the installer, then open **Akrion** from Start. It installs for your account under `%LOCALAPPDATA%\Programs\Akrion`. |
-| `Akrion-…-windows-x64.msi` | Install for all users in `Program Files`. Administrators can deploy with `msiexec /i Akrion-v0.3.0-rc.1-windows-x64.msi /qn`. |
+| `Akrion-…-windows-x64.msi` | Install for all users in `Program Files`. Administrators can deploy with `msiexec /i Akrion-v0.3.0-rc.2-windows-x64.msi /qn`. |
 | `Akrion-…-windows-x64.zip` | Extract the entire ZIP and launch `akrion-gui.exe`. Keep the `bundled` and `qml` folders alongside the executables. |
 
 | Linux x86-64 download | How to use it |
@@ -54,6 +54,16 @@ Run these commands in PowerShell from the folder containing `akrion.exe`. They c
 .\akrion.exe runs list --json
 ```
 
+### Headless automation
+
+Use `akrion --headless commands` to discover the active command set. For scripts and agents, `--headless --stdin` accepts one JSON line and emits structured events followed by a terminal result. See the [CLI guide](docs/cli.md) for a complete Python example and [AGENTS.md](AGENTS.md) for repository conventions.
+
+```sh
+akrion --headless demo --duration 0.5 --seed 42
+akrion --headless plugins info akrion.records
+akrion update check --channel preview
+```
+
 ## Documentation and API
 
 - **Device firmware** · [NDJSON guide](docs/ndjson.md) · [Frame schema](schemas/serial-frame.schema.json) · [C example](examples/serial_frame_example.c)
@@ -68,7 +78,7 @@ CI builds and tests Qt 6.9.3 on Windows x64 with MinGW 13.1 and Ubuntu 24.04 x86
 <details>
 <summary>Build from source on Windows</summary>
 
-Install Ninja, CMake 3.24+, Qt 6.5+ with Qt Quick, Quick Controls, SerialPort and Linguist Tools, and a matching MinGW kit. Use the [example configuration](.env.example) to set the Qt path in `.env` if needed. From the repository root, run the following commands in PowerShell.
+Install Ninja, CMake 3.24+, Qt 6.5+ with Qt Quick, Quick Controls, Network, SerialPort and Linguist Tools, and a matching MinGW kit. Use the [example configuration](.env.example) to set the Qt path in `.env` if needed. From the repository root, run the following commands in PowerShell.
 
 ```powershell
 .\tools\qt.ps1 build -Ninja -AgentSafe
@@ -79,6 +89,10 @@ Install Ninja, CMake 3.24+, Qt 6.5+ with Qt Quick, Quick Controls, SerialPort an
 </details>
 
 ## Q&A
+
+**How do I update Akrion or a local plugin?**
+
+In **Settings → Updates**, select **Stable** or **Include previews**, then **Check for updates**. Choose a package and select **Download**. Open the download folder to install the verified file. For a manually installed plugin, choose **Plugins → Update from folder** and restart. **Roll back** restores the previous package.
 
 **Where are recordings and settings stored?**
 

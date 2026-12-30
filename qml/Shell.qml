@@ -480,7 +480,13 @@ C.ApplicationWindow {
     FolderDialog {
         id: folder
         title: qsTr("Select plugin folder")
-        onAccepted: runtime.install(selectedFolder.toString())
+        property string updateId: ""
+        onAccepted: {
+            if (updateId)
+                runtime.updatePlugin(updateId, selectedFolder.toString());
+            else
+                runtime.install(selectedFolder.toString());
+        }
     }
     U.Dialog {
         id: settings
@@ -534,6 +540,80 @@ C.ApplicationWindow {
                     Layout.fillWidth: true
                 }
                 U.Label {
+                    text: qsTr("Updates") + " · " + Qt.application.version
+                    font.bold: true
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    U.ComboBox {
+                        id: updateChannel
+                        objectName: "updateChannel"
+                        Layout.fillWidth: true
+                        Accessible.name: qsTr("Update channel")
+                        model: ["stable", "preview"]
+                        labels: [qsTr("Stable"), qsTr("Include previews")]
+                        currentIndex: U.Preferences.updateChannel === "preview" ? 1 : 0
+                        enabled: !runtime.updates.busy
+                        onActivated: index => U.Preferences.updateChannel = model[index]
+                    }
+                    U.Button {
+                        text: qsTr("Check for updates")
+                        enabled: !runtime.updates.busy
+                        onClicked: runtime.updates.check(updateChannel.model[updateChannel.currentIndex])
+                    }
+                }
+                U.Label {
+                    id: updateStatus
+                    readonly property var result: runtime.updates.result
+                    readonly property var formats: Object.keys(result.assets || {})
+                    readonly property string updateState: result.channel && result.channel !== updateChannel.model[updateChannel.currentIndex] ? "" : (result.status || "")
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
+                    visible: text.length > 0
+                    text: {
+                        switch (updateState) {
+                        case "checking": return qsTr("Checking GitHub Releases…");
+                        case "current": return qsTr("You have the latest version.");
+                        case "empty": return qsTr("No releases on this channel yet.");
+                        case "available": return qsTr("Akrion %1 is available.").arg(result.latest);
+                        case "downloading": return qsTr("Downloading and verifying SHA-256…");
+                        case "downloaded": return qsTr("Verified download saved to %1").arg(result.path);
+                        case "error": return qsTr("Update failed: %1").arg(result.error);
+                        default: return "";
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: updateStatus.updateState === "available"
+                    U.ComboBox {
+                        id: updateFormat
+                        Layout.fillWidth: true
+                        visible: updateStatus.formats.length > 0
+                        Accessible.name: qsTr("Package format")
+                        model: updateStatus.formats
+                        currentIndex: model.length ? 0 : -1
+                    }
+                    U.Button {
+                        visible: updateFormat.visible
+                        text: qsTr("Download")
+                        onClicked: runtime.updates.download(updateFormat.model[updateFormat.currentIndex], "")
+                    }
+                    U.Button {
+                        text: qsTr("Release notes")
+                        onClicked: Qt.openUrlExternally(updateStatus.result.page)
+                    }
+                }
+                U.Button {
+                    visible: updateStatus.updateState === "downloaded"
+                    text: qsTr("Open download folder")
+                    onClicked: Qt.openUrlExternally(updateStatus.result.folder)
+                }
+                U.Divider {
+                    Layout.fillWidth: true
+                }
+                U.Label {
                     text: qsTr("Workspace layout")
                     font.bold: true
                 }
@@ -566,7 +646,10 @@ C.ApplicationWindow {
                 U.Button {
                     text: qsTr("Install local plugin")
                     primary: true
-                    onClicked: folder.open()
+                    onClicked: {
+                        folder.updateId = "";
+                        folder.open();
+                    }
                 }
                 U.Button {
                     text: qsTr("Restore defaults")
@@ -614,11 +697,27 @@ C.ApplicationWindow {
                                         font.bold: true
                                     }
                                     U.Label {
-                                        text: modelData.id + " · " + (modelData.active ? qsTr("Running") : qsTr("Idle")) + (!modelData.installed ? " · " + qsTr("Pending removal") : "")
+                                        text: modelData.id + " · " + modelData.version + " · " + (modelData.origin === "bundled" ? qsTr("Bundled") : modelData.origin === "manual" ? qsTr("Manual") : qsTr("Legacy")) + " · " + (modelData.active ? qsTr("Running") : qsTr("Idle")) + (!modelData.installed ? " · " + qsTr("Pending removal") : "")
                                         font.pixelSize: 11
                                         color: U.Theme.muted
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
+                                    }
+                                    RowLayout {
+                                        visible: modelData.origin === "manual" && modelData.installed
+                                        enabled: !modelData.pending
+                                        U.Button {
+                                            text: qsTr("Update from folder")
+                                            onClicked: {
+                                                folder.updateId = modelData.id;
+                                                folder.open();
+                                            }
+                                        }
+                                        U.Button {
+                                            visible: modelData.rollbackAvailable
+                                            text: qsTr("Roll back")
+                                            onClicked: runtime.rollbackPlugin(modelData.id)
+                                        }
                                     }
                                     U.Label {
                                         text: qsTranslate("Status", modelData.error)

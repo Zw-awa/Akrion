@@ -473,6 +473,90 @@
         <source>Reinstall and enable the bundled plugins after restart. Recordings and third-party plugins are preserved.</source>
         <translation>重新安装并启用官方插件，重启后生效。实验数据和第三方插件会保留。</translation>
     </message>
+    <message>
+        <source>Updates</source>
+        <translation>应用更新</translation>
+    </message>
+    <message>
+        <source>Update channel</source>
+        <translation>更新通道</translation>
+    </message>
+    <message>
+        <source>Stable</source>
+        <translation>稳定版</translation>
+    </message>
+    <message>
+        <source>Include previews</source>
+        <translation>包含预发布版</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>检查更新</translation>
+    </message>
+    <message>
+        <source>Checking GitHub Releases…</source>
+        <translation>正在检查 GitHub 发布版本…</translation>
+    </message>
+    <message>
+        <source>You have the latest version.</source>
+        <translation>当前已是最新版本。</translation>
+    </message>
+    <message>
+        <source>No releases on this channel yet.</source>
+        <translation>此通道暂无已发布的版本。</translation>
+    </message>
+    <message>
+        <source>Akrion %1 is available.</source>
+        <translation>发现新版本 Akrion %1。</translation>
+    </message>
+    <message>
+        <source>Downloading and verifying SHA-256…</source>
+        <translation>正在下载并校验 SHA-256…</translation>
+    </message>
+    <message>
+        <source>Verified download saved to %1</source>
+        <translation>下载文件已通过校验，保存至 %1</translation>
+    </message>
+    <message>
+        <source>Update failed: %1</source>
+        <translation>更新失败：%1</translation>
+    </message>
+    <message>
+        <source>Package format</source>
+        <translation>安装包格式</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>下载</translation>
+    </message>
+    <message>
+        <source>Release notes</source>
+        <translation>更新日志</translation>
+    </message>
+    <message>
+        <source>Open download folder</source>
+        <translation>打开下载目录</translation>
+    </message>
+    <message>
+        <source>Bundled</source>
+        <translation>内置</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>手动安装</translation>
+    </message>
+    <message>
+        <source>Legacy</source>
+        <translation>旧版</translation>
+    </message>
+    <message>
+        <source>Update from folder</source>
+        <translation>从目录更新</translation>
+    </message>
+    <message>
+        <source>Roll back</source>
+        <translation>回退版本</translation>
+    </message>
 </context>
 <context>
     <name>Status</name>

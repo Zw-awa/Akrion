@@ -18,8 +18,10 @@ int main(int argc, char **argv) {
         Appearance preferences(home.path());
         if (preferences.themeMode() != "light" || preferences.dark())
             return 1;
-        if (preferences.language() != "system")
+        if (preferences.language() != "system" || preferences.updateChannel() != "stable")
             return 11;
+        preferences.setUpdateChannel("preview");
+        preferences.setUpdateChannel("unknown");
         preferences.setLanguage("zh-CN");
         preferences.setLanguage("unsupported");
         preferences.setThemeMode("dark");
@@ -45,7 +47,8 @@ int main(int argc, char **argv) {
             return 5;
 #endif
         preferences.resetLayout();
-        if (preferences.language() != "zh-CN" || !preferences.layout().isEmpty() || preferences.themeMode() != "system" ||
+        if (preferences.updateChannel() != "preview" || preferences.language() != "zh-CN" ||
+            !preferences.layout().isEmpty() || preferences.themeMode() != "system" ||
             !preferences.sync())
             return 6;
     }

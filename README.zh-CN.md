@@ -13,7 +13,7 @@ Akrion 是一款嵌入式开发工作台。通过串口连接开发板，在同�
 | Windows x64 下载文件 | 使用方式 |
 | --- | --- |
 | `Akrion-…-windows-x64-setup.exe` | 双击运行，选择简体中文或英语完成安装，通过开始菜单打开 **Akrion**。默认安装到当前用户的 `%LOCALAPPDATA%\Programs\Akrion`。 |
-| `Akrion-…-windows-x64.msi` | 为所有用户安装到 `Program Files`。管理员可使用 `msiexec /i Akrion-v0.3.0-rc.1-windows-x64.msi /qn` 静默部署。 |
+| `Akrion-…-windows-x64.msi` | 为所有用户安装到 `Program Files`。管理员可使用 `msiexec /i Akrion-v0.3.0-rc.2-windows-x64.msi /qn` 静默部署。 |
 | `Akrion-…-windows-x64.zip` | 完整解压，双击 `akrion-gui.exe`。请将 `bundled`、`qml` 等目录与程序放在一起。 |
 
 | Linux x86-64 下载文件 | 使用方式 |
@@ -54,6 +54,16 @@ Akrion 是一款嵌入式开发工作台。通过串口连接开发板，在同�
 .\akrion.exe runs list --json
 ```
 
+### 无界面自动化
+
+运行 `akrion --headless commands` 查看当前可用的命令。脚本和 AI 代理可以通过 `--headless --stdin` 传入一行 JSON，按行读取事件和最终结果。完整 Python 示例见 [CLI 指南](docs/cli.md)，仓库开发指引见 [AGENTS.md](AGENTS.md)。
+
+```sh
+akrion --headless demo --duration 0.5 --seed 42
+akrion --headless plugins info akrion.records
+akrion update check --channel preview
+```
+
 ## 文档与 API
 
 - **设备接入** · [NDJSON 协议](docs/ndjson.md) · [数据帧结构](schemas/serial-frame.schema.json) · [C 语言发送示例](examples/serial_frame_example.c)
@@ -68,7 +78,7 @@ Akrion 是一款嵌入式开发工作台。通过串口连接开发板，在同�
 <details>
 <summary>在 Windows 上从源码构建</summary>
 
-安装 Ninja、CMake 3.24 或更新版本、Qt 6.5 或更新版本和配套的 MinGW 工具链。Qt 组件需要包含 Qt Quick、Quick Controls、SerialPort 和 Linguist Tools。如需指定 Qt 路径，请参考 [环境配置示例](.env.example)。在项目根目录打开 PowerShell 并执行以下命令。
+安装 Ninja、CMake 3.24 或更新版本、Qt 6.5 或更新版本和配套的 MinGW 工具链。Qt 组件需要包含 Qt Quick、Quick Controls、Network、SerialPort 和 Linguist Tools。如需指定 Qt 路径，请参考 [环境配置示例](.env.example)。在项目根目录打开 PowerShell 并执行以下命令。
 
 ```powershell
 .\tools\qt.ps1 build -Ninja -AgentSafe
@@ -79,6 +89,10 @@ Akrion 是一款嵌入式开发工作台。通过串口连接开发板，在同�
 </details>
 
 ## 常见问题
+
+**如何更新应用和手动安装的插件？**
+
+打开 **设置 → 应用更新**，选择 **稳定版** 或 **包含预发布版**，点击 **检查更新**。选择文件格式并下载，校验通过后可打开下载目录进行安装。手动安装的插件可在 **插件 → 从目录更新** 中选择新版目录，重启后生效。选择 **回退版本** 可恢复上一个插件包。
 
 **记录和设置存在哪里？**
 

@@ -4,6 +4,14 @@ User-visible changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.3.0-rc.2] - 2026-12-12
+
+### Added
+
+- Check stable or preview releases in Settings, read release notes and save verified downloads. The CLI exposes the same checks through `akrion update check` and `akrion update download`.
+- Inspect plugin versions, origins and dependencies. Update manually installed plugins from a local directory and roll back to the previous package.
+- Run `akrion --headless commands` to discover commands. Send a JSON request over stdin and read replay events and terminal results as JSON lines.
+
 ## [0.3.0-rc.1] - 2026-12-12
 
 ### Added

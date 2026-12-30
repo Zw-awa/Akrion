@@ -22,7 +22,7 @@ def stage(payload, qt):
     for name in ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'CHANGELOG.md']:
         shutil.copy(ROOT / name, payload)
     shutil.copytree(ROOT / 'LICENSES', payload / 'LICENSES')
-    for module in ['qml/QtQuick', 'qml/QtQml', 'qml/Qt', 'plugins/imageformats',
+    for module in ['qml/QtQuick', 'qml/QtQml', 'qml/Qt', 'plugins/imageformats', 'plugins/tls',
                    'plugins/platforms', 'plugins/xcbglintegrations', 'plugins/platforminputcontexts']:
         shutil.copytree(qt / module, payload / module)
     (payload / 'qt.conf').write_text('[Paths]\nPrefix=.\nPlugins=plugins\nQmlImports=qml\n')

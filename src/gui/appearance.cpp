@@ -24,6 +24,8 @@ Appearance::Appearance(QString root, QObject *parent)
                 const auto language = object.value("language").toString();
                 if (language == "en" || language == "zh-CN")
                     m_language = language;
+                if (object.value("updateChannel") == "preview")
+                    m_updateChannel = "preview";
                 m_layout = object.value("layout").toObject();
             } else {
                 m_readable = false;
@@ -57,6 +59,13 @@ QString Appearance::resolveLanguage(const QString &preference, const QString &sy
 QString Appearance::uiLanguage() const {
     const auto system = QLocale::system();
     return resolveLanguage(m_language, system.uiLanguages().value(0, system.name()));
+}
+void Appearance::setUpdateChannel(const QString &channel) {
+    if (channel == m_updateChannel || (channel != "stable" && channel != "preview"))
+        return;
+    m_updateChannel = channel;
+    schedule();
+    emit updateChannelChanged();
 }
 void Appearance::setLanguage(const QString &language) {
     if (language == m_language || !QStringList{"system", "zh-CN", "en"}.contains(language))
@@ -100,6 +109,7 @@ bool Appearance::sync() {
         return false;
     QSaveFile file(m_path);
     auto bytes = QJsonDocument(QJsonObject{{"theme", m_mode}, {"language", m_language},
+                                         {"updateChannel", m_updateChannel},
                                          {"layout", m_layout}}).toJson();
     if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit()) {
         m_error = file.errorString();

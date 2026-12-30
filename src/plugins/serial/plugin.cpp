@@ -1,3 +1,4 @@
+#include "host/cliresult.h"
 #include "plugin.h"
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -68,10 +69,12 @@ class SerialSource final : public sdk::Source {
 bool SerialPlugin::start(sdk::Host &host, QString *) {
     if (!host.addSource("akrion.serial", [] { return std::make_unique<SerialSource>(); }))
         return false;
-    if (!host.addCommand("ports", [](const QStringList &) {
+    if (!host.addCommand("ports", [](const QStringList &args) {
             QJsonArray a;
             for (auto &p : QSerialPortInfo::availablePorts())
                 a.append(QJsonObject{{"name", p.portName()}, {"description", p.description()}});
+            if (args.contains("--headless"))
+                return akrion::host::cliResult("ports", 0, a);
             QTextStream(stdout) << QJsonDocument(a).toJson();
             return 0;
         }))

@@ -43,6 +43,12 @@ with tempfile.TemporaryDirectory(prefix='akrion-package-') as temp:
                             env=env, capture_output=True, text=True, timeout=30)
     if result.returncode:
         raise RuntimeError(result.stdout+result.stderr)
+    machine = subprocess.run([package / ('akrion' + suffix), '--headless', '--stdin'],
+                             input='{"args":["doctor"]}\n', cwd=package, env=env, capture_output=True,
+                             text=True, encoding='utf-8', check=True, timeout=30)
+    envelope = json.loads(machine.stdout)
+    if envelope['schema'] != 'akrion.cli/1' or envelope['data'] != json.loads(result.stdout):
+        raise RuntimeError('Headless diagnostics differ from the CLI')
     (output/'doctor.json').write_text(result.stdout, encoding='utf-8')
     doctor = json.loads(result.stdout)
     expected = {'akrion.algorithms', 'akrion.ndjson', 'akrion.records', 'akrion.serial', 'akrion.waveform'}

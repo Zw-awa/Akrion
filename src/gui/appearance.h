@@ -6,6 +6,7 @@
 namespace akrion::gui {
 class Appearance final : public QObject {
     Q_OBJECT
+    Q_PROPERTY(QString updateChannel READ updateChannel WRITE setUpdateChannel NOTIFY updateChannelChanged)
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
     Q_PROPERTY(QString uiLanguage READ uiLanguage NOTIFY languageChanged)
     Q_PROPERTY(QString themeMode READ themeMode WRITE setThemeMode NOTIFY themeChanged)
@@ -15,6 +16,8 @@ class Appearance final : public QObject {
   public:
     explicit Appearance(QString root, QObject *parent = nullptr);
     ~Appearance() override;
+    QString updateChannel() const { return m_updateChannel; }
+    void setUpdateChannel(const QString &channel);
     QString language() const { return m_language; }
     QString uiLanguage() const;
     static QString resolveLanguage(const QString &preference, const QString &systemLanguage);
@@ -28,6 +31,7 @@ class Appearance final : public QObject {
     Q_INVOKABLE void resetLayout();
     Q_INVOKABLE bool sync();
   signals:
+    void updateChannelChanged();
     void languageChanged();
     void themeChanged();
     void layoutChanged();
@@ -36,6 +40,7 @@ class Appearance final : public QObject {
   private:
     bool eventFilter(QObject *watched, QEvent *event) override;
     void schedule();
+    QString m_updateChannel = "stable";
     QString m_language = "system";
     QString m_path, m_mode = "light", m_error;
     QJsonObject m_layout;
