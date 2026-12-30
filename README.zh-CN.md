@@ -1,51 +1,87 @@
 # Akrion
 
-[English](README.md) | [简体中文](README.zh-CN.md) · [Apache-2.0](LICENSE)
+[English](README.md) · [简体中文](README.zh-CN.md) · [下载安装](#下载安装) · [设备协议](docs/ndjson.md) · [更新日志](CHANGELOG.md)
 
-Akrion 是一款面向嵌入式开发的桌面工作台，用于连接设备、查看实时数据和保存实验记录。默认安装组合了串口采集、波形查看、记录与回放，打开应用即可开始使用。
+Akrion 是一款嵌入式开发工作台。通过串口连接开发板，在同一条时间轴上观察多路信号，录下调试过程。即使开发板已经断开，也能回放故障发生时的波形。
 
-## Akrion 能帮你做什么
+![Akrion 工作台中的实时波形、四个通道和录制工具](docs/images/workbench-light.png)
 
-- 通过串口连接设备，并将收到的数据以波形显示。
-- 记录和回放实验，之后可以重新查看采集数据。
-- 使用内置的算法演示和 NDJSON 设备协议，也可以通过插件更换或组合所需能力。
-- 保留常用工具，移除不需要的插件。移除全部功能插件后，应用仍可作为空宿主启动，也不会擅自恢复已移除的插件。
-- 打开受支持版本生成的运行目录和 `.akrion` 实验包。
+## 下载安装
 
-当你需要一款嵌入式开发桌面工具时，Akrion 可以用于板卡联调、检查输出、保存采集过程并在之后复看数据，减少为每次实验单独搭建工具的麻烦。
+版本发布包见 [GitHub Releases](https://github.com/Zw-awa/Akrion/releases)。体验开发版时，登录 GitHub，打开一次成功的 [Windows 构建](https://github.com/Zw-awa/Akrion/actions/workflows/windows.yml)，在 **Artifacts** 下下载 `windows-x64` 并解压。
 
-## 工作台
+| Windows x64 下载文件 | 使用方式 |
+| --- | --- |
+| `Akrion-…-windows-x64-setup.exe` | 双击安装，通过开始菜单打开 **Akrion**。默认安装到当前用户的 `%LOCALAPPDATA%\Programs\Akrion`。 |
+| `Akrion-…-windows-x64.zip` | 完整解压，双击 `akrion-gui.exe`。请将 `bundled`、`qml` 等目录与程序放在一起。 |
 
-波形是主要工作区，设备工具位于侧栏，通道信息显示在波形旁。应用提供浅色、深色和跟随系统主题，并记住面板和布局选择。切换面板或主题不会中断正在进行的采集。
-
-![Akrion 浅色工作台](docs/images/workbench-light.png)
-
-![Akrion 深色工作台](docs/images/workbench-dark.png)
+两个版本都包含 Qt 运行库、命令行工具，以及串口采集、NDJSON 解码、波形、记录与回放、算法演示五个插件。
 
 ## 快速开始
 
-Akrion 需要 Qt 6.5 或更新版本、CMake 和兼容的 C++ 工具链。Windows 下仓库脚本可以自动查找 Qt MinGW；如需指定路径，请参考 `.env.example`。
+用内置信号源就能完成第一次录制。
+
+1. 在左侧选择 **算法演示**，点击 **开始演示**。右侧会列出当前信号的通道和数值。
+2. 打开 **记录与回放**，填写记录名称，点击 **开始记录**。
+3. 点击 **保存并停止**，再停止演示。选中刚才保存的记录，点击 **回放记录**。
+
+连接开发板时，打开 **串口采集**，选择串口、波特率和 NDJSON 解码器，点击 **连接设备**。设备端使用 8N1 串口格式，每行发送一帧 [JSON 数据](docs/ndjson.md)。
+
+<details>
+<summary>查看深色主题</summary>
+
+![Akrion 深色工作台](docs/images/workbench-dark.png)
+
+</details>
+
+## 命令行
+
+在 `akrion.exe` 所在目录打开 PowerShell，依次检查安装状态、录制 5 秒演示信号、列出已保存的记录。
 
 ```powershell
-.\tools\qt.ps1 build
-.\tools\qt.ps1 run
+.\akrion.exe doctor --json
+.\akrion.exe demo --duration 5 --json
+.\akrion.exe runs list --json
 ```
 
-运行检查或使用命令行工具：
+## 文档与 API
+
+- **设备接入** · [NDJSON 协议](docs/ndjson.md) · [数据帧结构](schemas/serial-frame.schema.json) · [C 语言发送示例](examples/serial_frame_example.c)
+- **原生插件** · [插件 API](include/akrion/plugin.hpp) · [面板与解码器示例](examples/plugins/hello)
+- **算法组件** · [C ABI](include/akrion/component.h) · [C++ 接口](include/akrion/component.hpp) · [Rust SDK](sdk/rust/akrion-component)
+- **实验记录** · [运行记录结构](schemas/run.schema.json) · [统计摘要结构](schemas/summary.schema.json)
+
+## 平台支持
+
+Windows x64 构建使用 Qt 6.9.3 和 MinGW 13.1。桌面应用与命令行工具共享插件设置和实验记录。
+
+<details>
+<summary>在 Windows 上从源码构建</summary>
+
+安装 Ninja、CMake 3.24 或更新版本、Qt 6.5 或更新版本和配套的 MinGW 工具链。Qt 组件需要包含 Qt Quick、Quick Controls 和 SerialPort。如需指定 Qt 路径，请参考 [环境配置示例](.env.example)。在项目根目录打开 PowerShell 并执行以下命令。
 
 ```powershell
-.\tools\qt.ps1 test
-.\tools\qt.ps1 cli doctor --json
-.\tools\qt.ps1 cli plugins list
-.\tools\qt.ps1 cli runs list --json
+.\tools\qt.ps1 build -Ninja -AgentSafe
+.\tools\qt.ps1 test -Ninja -AgentSafe
+.\tools\qt.ps1 run -Ninja -AgentSafe
 ```
 
-也可以在图形界面中管理插件。插件安装、启停或卸载后，重启 Akrion 即可应用变更。原生插件与应用运行在同一进程中，请只安装信任的插件。
+</details>
 
-## 设备数据
+## 常见问题
 
-内置 NDJSON 解码器读取以换行符结束的 JSON 数据帧。格式和示例见 [NDJSON 说明](docs/ndjson.md)。其他解码器也可以支持不同的设备数据格式。
+**记录和设置存在哪里？**
+
+Windows 默认将实验记录保存在用户的漫游应用数据目录，将插件和设置保存在本地应用数据目录。可分别通过环境变量 `AKRION_STORE` 和 `AKRION_HOME` 指定位置。
+
+**如何恢复内置工具？**
+
+打开 **插件 → 恢复默认组合**，然后重启 Akrion。遇到启动问题时，可以运行 `.\akrion-gui.exe --safe` 进入插件管理界面。
+
+**如何安装插件？**
+
+点击 **插件 → 安装本地插件**，选择包含 `plugin.json` 的文件夹并重启。原生插件在应用进程中运行，请选择来源可信、与 `doctor --json` 显示的 Qt 和编译器版本匹配的 API 2 插件。
 
 ## 许可证
 
-Akrion 使用 Apache License 2.0 许可证，详见 [LICENSE](LICENSE)。
+[Apache-2.0](LICENSE) · [第三方软件声明](THIRD_PARTY_NOTICES.md)

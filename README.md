@@ -1,51 +1,87 @@
 # Akrion
 
-[English](README.md) | [简体中文](README.zh-CN.md) · [Apache-2.0](LICENSE)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Downloads](#download-and-install) · [Device protocol](docs/ndjson.md) · [Changelog](CHANGELOG.md)
 
-Akrion is an embedded development workbench for connecting to devices, viewing live data, and keeping a record of experiments. The default setup brings serial acquisition, waveform inspection, recording and replay together in one desktop application.
+Akrion is a desktop workbench for embedded development. Connect a board over serial, watch signals on a shared timeline, and record a session to replay a fault after the board is disconnected.
 
-## What you can do with Akrion
+![Akrion showing a live waveform, four channels and the recording controls](docs/images/workbench-light.png)
 
-- Connect to a device over a serial port and inspect incoming data as waveforms.
-- Record and replay experiments, then revisit the data later.
-- Use the included algorithm demonstrations and NDJSON device protocol, or assemble a different set of capabilities with plugins.
-- Keep the tools you use and remove the ones you do not. The application can still start as an empty host, and removed plugins are not silently restored.
-- Open existing run directories and `.akrion` archives created by supported versions.
+## Download and install
 
-Akrion is useful when you need a practical desktop companion for embedded development: bring up a board, check its output, capture a session, and inspect it again without building a separate tool for every experiment.
+Find versioned downloads in [GitHub Releases](https://github.com/Zw-awa/Akrion/releases). For a development build, open a successful [Windows run](https://github.com/Zw-awa/Akrion/actions/workflows/windows.yml), download `windows-x64` under **Artifacts**, and extract it. GitHub requires sign-in for Actions downloads.
 
-## The workbench
+| Windows x64 download | How to use it |
+| --- | --- |
+| `Akrion-…-windows-x64-setup.exe` | Run the installer, then open **Akrion** from Start. It installs for your account under `%LOCALAPPDATA%\Programs\Akrion`. |
+| `Akrion-…-windows-x64.zip` | Extract the entire ZIP and launch `akrion-gui.exe`. Keep the `bundled` and `qml` folders alongside the executables. |
 
-The waveform is the main workspace, with device tools in a sidebar and channel information alongside the plot. Light, dark and system themes are available. The interface remembers panel and layout choices. Switching panels or themes does not stop an active capture.
+Both downloads include the Qt runtime, the command-line tool and five plugins for serial input, NDJSON decoding, waveforms, recording and algorithm demos.
 
-![Akrion light workbench](docs/images/workbench-light.png)
+## Get started
 
-![Akrion dark workbench](docs/images/workbench-dark.png)
+The workbench uses Chinese labels. Try the built-in signal generator to make a recording without connecting hardware.
 
-## Quick start
+1. Open **算法演示** (Algorithm demo) in the left sidebar and select **开始演示** (Start demo). Watch the channels appear on the right.
+2. Open **记录与回放** (Record and replay), name the recording and select **开始记录** (Record).
+3. Select **保存并停止** (Save and stop), then stop the demo. Select the saved session and choose **回放记录** (Replay).
 
-Akrion uses Qt 6.5 or newer with CMake and a compatible C++ toolchain. On Windows, the repository helper can discover a Qt MinGW installation; see `.env.example` if it needs configuration.
+For live data, open **串口采集** (Serial), select the port, baud rate and NDJSON decoder, then click **连接设备** (Connect). Send one [JSON frame](docs/ndjson.md) per line using 8N1.
+
+<details>
+<summary>Dark theme</summary>
+
+![Akrion workbench in dark mode](docs/images/workbench-dark.png)
+
+</details>
+
+## Command line
+
+Run these commands in PowerShell from the folder containing `akrion.exe`. They check the installation, record a five-second demo and list saved sessions.
 
 ```powershell
-.\tools\qt.ps1 build
-.\tools\qt.ps1 run
+.\akrion.exe doctor --json
+.\akrion.exe demo --duration 5 --json
+.\akrion.exe runs list --json
 ```
 
-To run the checks or use the command-line tools:
+## Documentation and API
+
+- **Device firmware** · [NDJSON guide](docs/ndjson.md) · [Frame schema](schemas/serial-frame.schema.json) · [C example](examples/serial_frame_example.c)
+- **Native plugins** · [Plugin API](include/akrion/plugin.hpp) · [Example panel and decoder](examples/plugins/hello)
+- **Algorithm components** · [C ABI](include/akrion/component.h) · [C++ interface](include/akrion/component.hpp) · [Rust SDK](sdk/rust/akrion-component)
+- **Recordings** · [Run schema](schemas/run.schema.json) · [Summary schema](schemas/summary.schema.json)
+
+## Platform support
+
+Windows x64 builds use Qt 6.9.3 and MinGW 13.1. The desktop workbench and CLI share plugin settings and recording storage.
+
+<details>
+<summary>Build from source on Windows</summary>
+
+Install Ninja, CMake 3.24+, Qt 6.5+ with Qt Quick, Quick Controls and SerialPort, and a matching MinGW kit. Use the [example configuration](.env.example) to set the Qt path in `.env` if needed. From the repository root, run the following commands in PowerShell.
 
 ```powershell
-.\tools\qt.ps1 test
-.\tools\qt.ps1 cli doctor --json
-.\tools\qt.ps1 cli plugins list
-.\tools\qt.ps1 cli runs list --json
+.\tools\qt.ps1 build -Ninja -AgentSafe
+.\tools\qt.ps1 test -Ninja -AgentSafe
+.\tools\qt.ps1 run -Ninja -AgentSafe
 ```
 
-The GUI also provides plugin management. Changes to installed or enabled plugins take effect after restarting Akrion. Native plugins run in the application process; install only plugins you trust.
+</details>
 
-## Device data
+## Q&A
 
-The included NDJSON decoder accepts newline-terminated JSON frames. See the [NDJSON format and example](docs/ndjson.md). Other decoders can support different device formats.
+**Where are recordings and settings stored?**
+
+Windows stores recordings in the roaming application data folder and plugin settings in local application data. Set `AKRION_STORE` and `AKRION_HOME` respectively to choose separate directories.
+
+**How do I restore the built-in tools?**
+
+Select **插件 → 恢复默认组合** (Plugins → Restore defaults), then restart Akrion. For startup problems, run `.\akrion-gui.exe --safe` to open plugin management.
+
+**How do I install a plugin?**
+
+Select **插件 → 安装本地插件** (Install local plugin), choose the folder containing `plugin.json`, and restart. Native plugins run in the host process. Use trusted API 2 packages built with the Qt and compiler kit shown by `doctor --json`.
 
 ## License
 
-Akrion is licensed under Apache License 2.0. See [LICENSE](LICENSE).
+[Apache-2.0](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
