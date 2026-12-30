@@ -31,5 +31,9 @@ with tempfile.TemporaryDirectory(prefix='akrion-package-') as temp:
     if result.returncode:
         raise RuntimeError(result.stdout+result.stderr)
     (output/'doctor.json').write_text(result.stdout, encoding='utf-8')
-    json.loads(result.stdout)
+    doctor = json.loads(result.stdout)
+    expected = {'akrion.algorithms', 'akrion.ndjson', 'akrion.records', 'akrion.serial', 'akrion.waveform'}
+    active = {p['id'] for p in doctor['plugins'] if p['active']}
+    if not doctor['ok'] or active != expected or len(doctor['plugins']) != len(expected):
+        raise RuntimeError(f'Unexpected default bundle: {doctor}')
 print('Standalone Windows GUI (light/dark) and CLI passed without developer Qt paths.')

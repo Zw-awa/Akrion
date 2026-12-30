@@ -17,7 +17,7 @@ int main(int argc, char **argv) {
     qmlRegisterType<akrion::gui::WindowFrame>("Akrion.Window", 1, 0, "WindowFrame");
     app.setOrganizationName("Akrion");
     app.setApplicationName("akrion");
-    app.setApplicationVersion("0.3.0");
+    app.setApplicationVersion(AKRION_VERSION);
     akrion::host::Runtime runtime(true, akrion::host::Runtime::defaultRoot(),
                                   akrion::host::Runtime::defaultBundles());
     bool loaded = runtime.initialize(app.arguments().contains("--safe"));

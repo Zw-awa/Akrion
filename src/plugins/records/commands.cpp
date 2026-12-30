@@ -685,7 +685,7 @@ int commandReplay(akrion::sdk::Host &host, CliContext &context, const QCommandLi
 
 int recordsCommand(akrion::sdk::Host &host, Recorder &recorder, const QStringList &args) {
     QCoreApplication::setApplicationName(QStringLiteral("akrion"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("0.3.0"));
+    QCoreApplication::setApplicationVersion(QStringLiteral(AKRION_VERSION));
     QCoreApplication::setOrganizationName(QStringLiteral("Akrion"));
     installInterruptHandler();
 

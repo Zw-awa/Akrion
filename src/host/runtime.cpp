@@ -731,13 +731,15 @@ int Runtime::execute(const QStringList &args) {
                 healthy = false;
         QTextStream(stdout) << QJsonDocument(
                                    QJsonObject{{"ok", healthy},
+                                               {"version", QCoreApplication::applicationVersion()},
                                                {"build", buildId()},
                                                {"plugins", QJsonArray::fromVariantList(plugins())}})
                                    .toJson();
         return healthy ? 0 : 3;
     }
     if (name.isEmpty() || name == "help" || name == "--help") {
-        QTextStream(stdout) << "Akrion 0.3\nCommands: doctor, plugins "
+        QTextStream(stdout) << "Akrion " << QCoreApplication::applicationVersion()
+                            << "\nCommands: doctor, plugins "
                                "list/install/uninstall/enable/disable/restore, "
                             << commands().join(", ") << "\n--safe starts only the host\n";
         return 0;

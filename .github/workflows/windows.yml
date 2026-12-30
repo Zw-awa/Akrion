@@ -1,0 +1,116 @@
+name: Windows CI and release
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'ci/**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  windows:
+    name: Windows x64 / Qt 6.9.3
+    runs-on: windows-2025
+    timeout-minutes: 40
+    env:
+      QT_ROOT: ${{ github.workspace }}\build\Qt
+      QT_VERSION: '6.9.3'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Check protocol, tooling and release notes
+        run: python -m unittest discover -s tests -p 'test_*.py'
+      - name: Install Qt and matching MinGW
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install aqtinstall==3.3.0
+          python -m aqt install-tool windows desktop tools_mingw1310 qt.tools.win64_mingw1310 -O $env:QT_ROOT
+          python -m aqt install-qt windows desktop $env:QT_VERSION win64_mingw -m qtserialport -O $env:QT_ROOT
+      - name: Build and stage the standalone application
+        run: ./tools/qt.ps1 deploy -Ninja -AgentSafe
+      - name: Run CTest including independent plugin integration
+        run: ./tools/qt.ps1 test -Ninja -AgentSafe
+      - name: Install NSIS 3.13
+        run: |
+          $url = 'https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip'
+          Invoke-WebRequest $url -OutFile build/nsis.zip
+          if ((Get-FileHash build/nsis.zip).Hash -ne 'ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8') {
+            throw 'NSIS checksum mismatch'
+          }
+          Expand-Archive build/nsis.zip build/nsis
+      - name: Test ZIP, installation and uninstall
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name || '' }}
+        run: python tools/package_windows.py --makensis build/nsis/nsis-3.13/makensis.exe --tag="$env:RELEASE_TAG"
+      - name: Save test diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-diagnostics
+          path: |
+            build/qt-ninja/Testing/Temporary/LastTest.log
+            build/qt-ninja/smoke/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Save verified release files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-x64
+          path: build/qt-ninja/release/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+  draft:
+    name: Draft GitHub Release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-x64
+      - name: Verify the tested archive and source commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          base="Akrion-${GITHUB_REF_NAME}-windows-x64"
+          sha256sum --check --strict "$base.zip.sha256" "$base-setup.exe.sha256"
+          test "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+      - name: Attest Windows downloads
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            Akrion-*.zip
+            Akrion-*-setup.exe
+          create-storage-record: false
+      - name: Create a draft for maintainer review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          base="Akrion-${GITHUB_REF_NAME}-windows-x64"
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft "${flags[@]}" \
+            --title "Akrion $GITHUB_REF_NAME" --notes-file notes.md "$base.zip" "$base-setup.exe" "$base.zip.sha256" "$base-setup.exe.sha256"

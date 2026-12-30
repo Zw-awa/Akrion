@@ -5,7 +5,7 @@ int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     app.setOrganizationName("Akrion");
     app.setApplicationName("akrion");
-    app.setApplicationVersion("0.3.0");
+    app.setApplicationVersion(AKRION_VERSION);
     auto args = app.arguments().mid(1);
     bool safe = args.removeAll("--safe") > 0;
     akrion::host::Runtime runtime(false, akrion::host::Runtime::defaultRoot(),

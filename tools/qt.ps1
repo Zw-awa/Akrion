@@ -12,6 +12,8 @@ param(
     [Parameter()]
     [switch]$AgentSafe,
     [Parameter()]
+    [switch]$Ninja,
+    [Parameter()]
     [switch]$Foreground
 )
 
@@ -86,12 +88,14 @@ $qtBin = Join-Path $qtKit "bin"
 $mingwDirectory = Get-ChildItem -LiteralPath (Join-Path $QtRoot "Tools") -Directory -Filter "mingw*_64" -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
 $cmakeDirectory = Get-ChildItem -LiteralPath (Join-Path $QtRoot "Tools") -Directory -Filter "CMake*" -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
 if (-not $mingwDirectory) { throw "Qt MinGW tools were not found under $QtRoot\Tools" }
-if (-not $cmakeDirectory) { throw "Qt CMake tools were not found under $QtRoot\Tools" }
+if (-not $cmakeDirectory) {
+    $cmakeDirectory = (Get-Item (Get-Command cmake.exe -ErrorAction Stop).Source).Directory.Parent
+}
 $mingwBin = Join-Path $mingwDirectory.FullName "bin"
 $cmakeExe = Join-Path $cmakeDirectory.FullName "bin\cmake.exe"
 $ctestExe = Join-Path $cmakeDirectory.FullName "bin\ctest.exe"
 $deployExe = Join-Path $qtBin "windeployqt.exe"
-$buildName = if ($useAgentSafe) { "qt-agent" } else { "qt-local" }
+$buildName = if ($Ninja) { "qt-ninja" } elseif ($useAgentSafe) { "qt-agent" } else { "qt-local" }
 $buildDir = Join-Path $repoRoot "build\$buildName"
 $cliExecutable = Join-Path $buildDir "akrion.exe"
 $guiExecutable = Join-Path $buildDir "akrion-gui.exe"
@@ -139,13 +143,14 @@ function Configure-Qt {
     Write-Output "[INFO] Qt kit: $qtKit"
     Write-Output "[INFO] Build directory: $buildDir"
     Write-Output "[INFO] Agent-safe CMake: $safeValue"
-    & $cmakeExe -S $repoRoot -B $buildDir -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$qtKit" "-DQT_AGENT_SAFE_BUILD=$safeValue"
+    $generator = if ($Ninja) { "Ninja" } else { "MinGW Makefiles" }
+    & $cmakeExe -S $repoRoot -B $buildDir -G $generator -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$qtKit" "-DQT_AGENT_SAFE_BUILD=$safeValue"
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 function Build-Qt {
     Configure-Qt
-    $parallel = if ($useAgentSafe) { "1" } else { [string][Math]::Max(1, [Environment]::ProcessorCount) }
+    $parallel = if ($Ninja) { "4" } elseif ($useAgentSafe) { "1" } else { [string][Math]::Max(1, [Environment]::ProcessorCount) }
     & $cmakeExe --build $buildDir --parallel $parallel
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     if (-not (Test-Path -LiteralPath $cliExecutable)) { throw "Build completed but CLI was not found at $cliExecutable" }
@@ -164,7 +169,7 @@ function Test-Qt {
     Set-QtEnvironment
     Assert-Built
     Assert-Tool $ctestExe "CTest"
-    & $ctestExe --test-dir $buildDir --output-on-failure
+    & $ctestExe --test-dir $buildDir --output-on-failure --no-tests=error --timeout 300
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
@@ -203,7 +208,7 @@ function Deploy-Qt {
     Build-Qt
     Assert-Tool $deployExe "windeployqt"
 
-    $distRoot = [IO.Path]::GetFullPath((Join-Path $repoRoot "dist"))
+    $distRoot = if ($Ninja) { Join-Path $buildDir "stage" } else { Join-Path $repoRoot "dist" }
     $distDir = [IO.Path]::GetFullPath((Join-Path $distRoot "Akrion"))
     $safePrefix = $distRoot.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
     if (-not $distDir.StartsWith($safePrefix, [StringComparison]::OrdinalIgnoreCase)) {

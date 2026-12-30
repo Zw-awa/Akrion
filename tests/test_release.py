@@ -1,0 +1,32 @@
+import unittest
+
+from tools.package_windows import release_notes
+
+
+class ReleaseNotesTest(unittest.TestCase):
+    changelog = '''# Changelog
+## [Unreleased]
+- Next
+## [0.3.0] - 2026-01-02
+### Changed
+- Stable
+## [0.3.0-rc.1] - 2026-01-01
+- Preview
+'''
+
+    def test_selects_only_the_requested_section(self):
+        for tag, expected in [('', '- Next'), ('v0.3.0', '### Changed\n- Stable'),
+                              ('v0.3.0-rc.1', '- Preview')]:
+            with self.subTest(tag=tag):
+                self.assertEqual(release_notes(self.changelog, '0.3.0', tag), expected + '\n')
+
+    def test_rejects_ambiguous_or_invalid_entries(self):
+        for text in [self.changelog * 2, '## [0.3.0]\n- No date', '## [0.3.0] - 2026-02-30\n- Invalid',
+                     '## [0.3.0] - 2026-01-01\n', '## [Unreleased]\n- Not ready']:
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                release_notes(text, '0.3.0', 'v0.3.0')
+
+    def test_rejects_invalid_tags_even_with_matching_notes(self):
+        for tag in ['v0.3.1', 'v0.3.0-rc.0', 'v0.3.0-beta', 'v0.3.0+build', '0.3.0']:
+            with self.subTest(tag=tag), self.assertRaises(ValueError):
+                release_notes(f'## [{tag[1:]}] - 2026-01-01\n- Entry', '0.3.0', tag)
