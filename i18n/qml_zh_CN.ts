@@ -605,6 +605,14 @@
         <source>Replace the previous backup with your current workbench settings?</source>
         <translation>用当前工作台设置替换上一次备份？</translation>
     </message>
+    <message>
+        <source>Workbench settings restored.</source>
+        <translation>已恢复工作台设置。</translation>
+    </message>
+    <message>
+        <source>Backup saved.</source>
+        <translation>备份已保存。</translation>
+    </message>
 </context>
 <context>
     <name>Status</name>

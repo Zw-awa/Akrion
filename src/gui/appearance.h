@@ -36,6 +36,7 @@ class Appearance final : public QObject {
     QString profilePath() const;
     QUrl profileFolder() const;
     QString backupTime() const;
+    Q_INVOKABLE void refreshBackup() { emit backupChanged(); }
     Q_INVOKABLE bool createBackup(bool replace = false);
     Q_INVOKABLE bool restoreBackup();
     Q_INVOKABLE bool sync();

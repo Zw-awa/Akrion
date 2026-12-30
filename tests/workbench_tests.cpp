@@ -128,16 +128,23 @@ int main(int argc, char **argv) {
     }
     settings->setProperty("section", 2);
     settle();
+    auto status = settings->findChild<QObject *>("backupStatus");
     auto createBackup = settings->findChild<QObject *>("createWorkbenchBackup");
     auto restoreBackup = settings->findChild<QObject *>("restoreWorkbenchBackup");
     auto confirmation = root->findChild<QObject *>("confirmWorkbenchBackup");
-    if (!createBackup || !restoreBackup || !confirmation || !createBackup->property("visible").toBool() ||
+    if (!status || !createBackup || !restoreBackup || !confirmation || !createBackup->property("visible").toBool() ||
         !QMetaObject::invokeMethod(createBackup, "clicked") || preferences.backupTime().isEmpty())
         return 43;
+    const auto savedStatus = status->property("text").toString();
+    if (savedStatus != (preferences.uiLanguage() == "zh-CN" ? "备份已保存。" : "Backup saved."))
+        return 45;
     preferences.setLanguage("en");
     if (!QMetaObject::invokeMethod(restoreBackup, "clicked") || !confirmation->property("visible").toBool() ||
         !QMetaObject::invokeMethod(confirmation, "accept") || preferences.language() != "system")
         return 44;
+    if (status->property("text").toString() !=
+        (preferences.uiLanguage() == "zh-CN" ? "已恢复工作台设置。" : "Workbench settings restored."))
+        return 46;
     QMetaObject::invokeMethod(settings, "close");
     for (auto mode : QStringList{"dark", "light", "system"}) {
         preferences.setThemeMode(mode);

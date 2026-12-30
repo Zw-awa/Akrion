@@ -28,9 +28,7 @@ C.Dialog {
     footer: C.DialogButtonBox {
         padding: 16
         spacing: 8
-        background: Rectangle {
-            color: Theme.surface
-        }
+        background: null
         delegate: Button {
             primary: C.DialogButtonBox.buttonRole === C.DialogButtonBox.AcceptRole
         }

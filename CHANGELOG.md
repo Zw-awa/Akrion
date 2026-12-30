@@ -4,6 +4,11 @@ User-visible changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+### Fixed
+
+- Dialog footers preserve the rounded corners and bottom border in both themes.
+- Settings refreshes the backup timestamp when opening Data and confirms successful backups and restores.
+
 ## [0.3.0-rc.3] - 2026-12-12
 
 ### Added

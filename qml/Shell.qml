@@ -498,6 +498,25 @@ C.ApplicationWindow {
         standardButtons: C.Dialog.Close
         property int section: 0
         onOpened: section = 0
+        onSectionChanged: {
+            backupFeedback.stop();
+            if (section === 2)
+                U.Preferences.refreshBackup();
+        }
+        Timer {
+            id: backupFeedback
+            interval: 4000
+            property bool restored
+        }
+        function applyBackup(action) {
+            backupFeedback.stop();
+            const restore = action === "restore";
+            const success = restore ? U.Preferences.restoreBackup() : U.Preferences.createBackup(action === "replace");
+            if (success) {
+                backupFeedback.restored = restore;
+                backupFeedback.start();
+            }
+        }
         ColumnLayout {
             anchors.fill: parent
             spacing: 14
@@ -687,7 +706,14 @@ C.ApplicationWindow {
                             color: U.Theme.muted
                         }
                         U.Label {
-                            text: U.Preferences.backupTime ? qsTr("Last backup: %1").arg(U.Preferences.backupTime) : qsTr("No backup yet")
+                            objectName: "backupStatus"
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            text: {
+                                if (backupFeedback.running && !U.Preferences.error)
+                                    return backupFeedback.restored ? qsTr("Workbench settings restored.") : qsTr("Backup saved.");
+                                return U.Preferences.backupTime ? qsTr("Last backup: %1").arg(U.Preferences.backupTime) : qsTr("No backup yet");
+                            }
                         }
                         RowLayout {
                             U.Button {
@@ -697,7 +723,7 @@ C.ApplicationWindow {
                                     if (U.Preferences.backupTime)
                                         confirmBackup.ask(false);
                                     else
-                                        U.Preferences.createBackup();
+                                        settings.applyBackup("create");
                                 }
                             }
                             U.Button {
@@ -737,12 +763,7 @@ C.ApplicationWindow {
             wrapMode: Text.Wrap
             text: confirmBackup.restoring ? qsTr("Replace your current workbench settings with the backup?") : qsTr("Replace the previous backup with your current workbench settings?")
         }
-        onAccepted: {
-            if (restoring)
-                U.Preferences.restoreBackup();
-            else
-                U.Preferences.createBackup(true);
-        }
+        onAccepted: settings.applyBackup(restoring ? "restore" : "replace")
     }
     U.Dialog {
         id: plugins
