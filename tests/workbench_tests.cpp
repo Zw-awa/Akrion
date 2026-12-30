@@ -126,6 +126,18 @@ int main(int argc, char **argv) {
             return 42;
         }
     }
+    settings->setProperty("section", 2);
+    settle();
+    auto createBackup = settings->findChild<QObject *>("createWorkbenchBackup");
+    auto restoreBackup = settings->findChild<QObject *>("restoreWorkbenchBackup");
+    auto confirmation = root->findChild<QObject *>("confirmWorkbenchBackup");
+    if (!createBackup || !restoreBackup || !confirmation || !createBackup->property("visible").toBool() ||
+        !QMetaObject::invokeMethod(createBackup, "clicked") || preferences.backupTime().isEmpty())
+        return 43;
+    preferences.setLanguage("en");
+    if (!QMetaObject::invokeMethod(restoreBackup, "clicked") || !confirmation->property("visible").toBool() ||
+        !QMetaObject::invokeMethod(confirmation, "accept") || preferences.language() != "system")
+        return 44;
     QMetaObject::invokeMethod(settings, "close");
     for (auto mode : QStringList{"dark", "light", "system"}) {
         preferences.setThemeMode(mode);

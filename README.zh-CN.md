@@ -13,7 +13,7 @@ Akrion 是一款嵌入式开发工作台。通过串口连接开发板，在同�
 | Windows x64 下载文件 | 使用方式 |
 | --- | --- |
 | `Akrion-…-windows-x64-setup.exe` | 双击运行，选择简体中文或英语完成安装，通过开始菜单打开 **Akrion**。默认安装到当前用户的 `%LOCALAPPDATA%\Programs\Akrion`。 |
-| `Akrion-…-windows-x64.msi` | 为所有用户安装到 `Program Files`。管理员可使用 `msiexec /i Akrion-v0.3.0-rc.2-windows-x64.msi /qn` 静默部署。 |
+| `Akrion-…-windows-x64.msi` | 为所有用户安装到 `Program Files`。管理员可使用 `msiexec /i Akrion-v0.3.0-rc.3-windows-x64.msi /qn` 静默部署。 |
 | `Akrion-…-windows-x64.zip` | 完整解压，双击 `akrion-gui.exe`。请将 `bundled`、`qml` 等目录与程序放在一起。 |
 
 | Linux x86-64 下载文件 | 使用方式 |
@@ -27,7 +27,7 @@ Akrion 是一款嵌入式开发工作台。通过串口连接开发板，在同�
 
 ## 快速开始
 
-工作台默认跟随系统语言。按 **Ctrl+,** 打开 **设置 → 语言**，可以选择 **跟随系统**、**简体中文** 或 **English**。切换即时生效，录制期间也可以更改。
+工作台默认跟随系统语言。按 **Ctrl+,** 打开 **设置 → 通用 → 语言**，可以选择 **跟随系统**、**简体中文** 或 **English**。切换即时生效，录制期间也可以更改。
 
 用内置信号源就能完成第一次录制。
 
@@ -56,7 +56,7 @@ Akrion 是一款嵌入式开发工作台。通过串口连接开发板，在同�
 
 ### 无界面自动化
 
-运行 `akrion --headless commands` 查看当前可用的命令。脚本和 AI 代理可以通过 `--headless --stdin` 传入一行 JSON，按行读取事件和最终结果。完整 Python 示例见 [CLI 指南](docs/cli.md)，仓库开发指引见 [AGENTS.md](AGENTS.md)。
+运行 `akrion --headless commands` 查看当前可用的命令。脚本和 AI 代理可以通过 `--headless --stdin` 传入一行 JSON，按行读取事件和最终结果。完整 Python 示例见 [CLI 指南](docs/cli.md)。
 
 ```sh
 akrion --headless demo --duration 0.5 --seed 42
@@ -95,6 +95,8 @@ akrion update check --channel preview
 打开 **设置 → 应用更新**，选择 **稳定版** 或 **包含预发布版**，点击 **检查更新**。选择文件格式并下载，校验通过后可打开下载目录进行安装。手动安装的插件可在 **插件 → 从目录更新** 中选择新版目录，重启后生效。选择 **回退版本** 可恢复上一个插件包。
 
 **记录和设置存在哪里？**
+
+在 **设置 → 数据** 中点击 **打开目录**，可以查看当前配置目录。点击 **立即备份**，将语言、主题、更新通道和工作区布局保存到 `appearance.backup.json`。每个配置目录保留一份备份，点击 **恢复备份** 后立即生效。插件设置和实验记录单独保存。
 
 Windows 默认将实验记录保存在用户的漫游应用数据目录，将插件和设置保存在本地应用数据目录。可分别通过环境变量 `AKRION_STORE` 和 `AKRION_HOME` 指定位置。
 

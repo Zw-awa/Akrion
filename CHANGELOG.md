@@ -4,6 +4,16 @@ User-visible changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.3.0-rc.3] - 2026-12-12
+
+### Added
+
+- Open the profile folder and back up or restore language, theme, update channel and layout from **Settings → Data**.
+
+### Fixed
+
+- Saving workbench preferences preserves unknown top-level fields and reports conflicting edits from another instance.
+
 ## [0.3.0-rc.2] - 2026-12-12
 
 ### Added

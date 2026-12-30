@@ -1,5 +1,8 @@
 #include "appearance.h"
+#include <QDateTime>
 #include <QDir>
+#include <QFileInfo>
+#include <QLockFile>
 #include <QEvent>
 #include <QLocale>
 #include <QFile>
@@ -9,14 +12,15 @@
 #include <QStyleHints>
 namespace akrion::gui {
 Appearance::Appearance(QString root, QObject *parent)
-    : QObject(parent), m_path(root + "/appearance.json") {
+    : QObject(parent), m_backupPath(root + "/appearance.backup.json"), m_path(root + "/appearance.json") {
     QDir().mkpath(root);
     QFile file(m_path);
     if (file.exists()) {
         QJsonParseError parse;
         if (file.open(QIODevice::ReadOnly)) {
-            auto doc = QJsonDocument::fromJson(file.readAll(), &parse);
-            if (parse.error == QJsonParseError::NoError && doc.isObject()) {
+            m_original = file.readAll();
+            auto doc = QJsonDocument::fromJson(m_original, &parse);
+            if (file.error() == QFile::NoError && parse.error == QJsonParseError::NoError && doc.isObject()) {
                 auto object = doc.object();
                 auto mode = object.value("theme").toString("light");
                 if (QStringList{"light", "dark", "system"}.contains(mode))
@@ -37,6 +41,7 @@ Appearance::Appearance(QString root, QObject *parent)
         }
     }
     qGuiApp->installEventFilter(this);
+    connect(this, &Appearance::languageChanged, this, &Appearance::backupChanged);
     m_save.setInterval(200);
     m_save.setSingleShot(true);
     connect(&m_save, &QTimer::timeout, this, &Appearance::sync);
@@ -102,20 +107,115 @@ void Appearance::resetLayout() {
     schedule();
     emit layoutChanged();
 }
-bool Appearance::sync() {
-    if (!m_dirty)
-        return true;
-    if (!m_readable)
+QString Appearance::profilePath() const {
+    return QDir::toNativeSeparators(QFileInfo(m_path).absolutePath());
+}
+QUrl Appearance::profileFolder() const {
+    return QUrl::fromLocalFile(QFileInfo(m_path).absolutePath());
+}
+QString Appearance::backupTime() const {
+    const auto modified = QFileInfo(m_backupPath).lastModified();
+    return modified.isValid() ? QLocale(uiLanguage()).toString(modified, QLocale::ShortFormat) : QString();
+}
+QJsonObject Appearance::preferences() const {
+    return {{"theme", m_mode}, {"language", m_language}, {"updateChannel", m_updateChannel},
+            {"layout", m_layout}};
+}
+bool Appearance::fail(const QString &message) {
+    m_error = message;
+    emit errorChanged();
+    return false;
+}
+static QString writeJson(const QString &path, const QByteArray &bytes) {
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+        return file.errorString();
+    return {};
+}
+bool Appearance::createBackup(bool replace) {
+    if (!m_readable || !sync())
         return false;
-    QSaveFile file(m_path);
-    auto bytes = QJsonDocument(QJsonObject{{"theme", m_mode}, {"language", m_language},
-                                         {"updateChannel", m_updateChannel},
-                                         {"layout", m_layout}}).toJson();
-    if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit()) {
-        m_error = file.errorString();
-        emit errorChanged();
+    if (!save(preferences(), replace ? Operation::ReplaceBackup : Operation::Backup))
+        return false;
+    emit backupChanged();
+    return true;
+}
+bool Appearance::restoreBackup() {
+    QFile file(m_backupPath);
+    if (!file.open(QIODevice::ReadOnly))
+        return fail(file.errorString());
+    auto snapshot = QJsonDocument::fromJson(file.readAll()).object();
+    const auto mode = snapshot.value("theme").toString();
+    const auto language = snapshot.value("language").toString();
+    const auto channel = snapshot.value("updateChannel").toString();
+    if (file.error() != QFile::NoError || snapshot.take("format") != "akrion.appearance/1" ||
+        !QStringList{"light", "dark", "system"}.contains(mode) ||
+        !QStringList{"system", "zh-CN", "en"}.contains(language) ||
+        (channel != "stable" && channel != "preview") || !snapshot.value("layout").isObject())
+        return fail(QT_TRANSLATE_NOOP("Status", "Invalid workbench backup."));
+    if (!save(snapshot, Operation::Restore))
+        return false;
+    m_mode = mode;
+    m_language = language;
+    m_updateChannel = channel;
+    m_layout = snapshot.value("layout").toObject();
+    emit languageChanged();
+    emit themeChanged();
+    emit updateChannelChanged();
+    emit layoutChanged();
+    return true;
+}
+bool Appearance::sync() {
+    return !m_dirty || save(preferences(), Operation::Save);
+}
+bool Appearance::save(const QJsonObject &values, Operation operation) {
+    if (!m_readable && operation != Operation::Restore)
+        return false;
+    QLockFile lock(m_path + ".lock");
+    if (!lock.tryLock())
+        return fail(QT_TRANSLATE_NOOP("Status", "Settings are busy. Try again."));
+    QFile current(m_path);
+    QByteArray contents;
+    if (current.exists()) {
+        if (!current.open(QIODevice::ReadOnly))
+            return fail(current.errorString());
+        contents = current.readAll();
+        if (current.error() != QFile::NoError)
+            return fail(current.errorString());
+        current.close();
+        if (contents.isEmpty() && m_readable)
+            return fail(QT_TRANSLATE_NOOP("Status", "Could not read appearance settings. The original file was preserved."));
+    }
+    if (contents != m_original)
+        return fail(QT_TRANSLATE_NOOP("Status", "Settings changed on disk. Restart Akrion to reload them."));
+    if (operation == Operation::Backup && QFile::exists(m_backupPath)) {
+        emit backupChanged();
         return false;
     }
+    if (operation == Operation::Backup || operation == Operation::ReplaceBackup) {
+        auto snapshot = values;
+        snapshot.insert("format", "akrion.appearance/1");
+        const auto error = writeJson(m_backupPath, QJsonDocument(snapshot).toJson());
+        if (!error.isEmpty())
+            return fail(error);
+        m_error.clear();
+        emit errorChanged();
+        return true;
+    }
+    if (!m_readable) {
+        const auto suffix = QString::number(QDateTime::currentMSecsSinceEpoch());
+        if (!current.copy(m_path + ".broken-" + suffix))
+            return fail(current.errorString());
+    }
+    auto object = QJsonDocument::fromJson(contents).object();
+    for (const auto &key : {"theme", "language", "updateChannel", "layout"})
+        object.insert(key, values.value(key));
+    const auto bytes = QJsonDocument(object).toJson();
+    const auto error = writeJson(m_path, bytes);
+    if (!error.isEmpty())
+        return fail(error);
+    m_readable = true;
+    m_original = bytes;
     m_dirty = false;
     m_save.stop();
     if (!m_error.isEmpty()) {

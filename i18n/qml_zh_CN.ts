@@ -557,6 +557,54 @@
         <source>Roll back</source>
         <translation>回退版本</translation>
     </message>
+    <message>
+        <source>General</source>
+        <translation>通用</translation>
+    </message>
+    <message>
+        <source>Data</source>
+        <translation>数据</translation>
+    </message>
+    <message>
+        <source>Profile folder</source>
+        <translation>配置目录</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>打开目录</translation>
+    </message>
+    <message>
+        <source>Workbench backup</source>
+        <translation>工作台备份</translation>
+    </message>
+    <message>
+        <source>Save the language, theme, update channel and workspace layout in this profile.</source>
+        <translation>将语言、主题、更新通道和工作区布局保存到当前配置目录。</translation>
+    </message>
+    <message>
+        <source>Last backup: %1</source>
+        <translation>上次备份：%1</translation>
+    </message>
+    <message>
+        <source>No backup yet</source>
+        <translation>暂无备份</translation>
+    </message>
+    <message>
+        <source>Back up now</source>
+        <translation>立即备份</translation>
+    </message>
+    <message>
+        <source>Restore backup</source>
+        <translation>恢复备份</translation>
+    </message>
+    <message>
+        <source>Replace your current workbench settings with the backup?</source>
+        <translation>用备份替换当前工作台设置？</translation>
+    </message>
+    <message>
+        <source>Replace the previous backup with your current workbench settings?</source>
+        <translation>用当前工作台设置替换上一次备份？</translation>
+    </message>
 </context>
 <context>
     <name>Status</name>
@@ -683,6 +731,18 @@
     <message>
         <source>overload: serial buffer reached 1 MiB; capture stopped</source>
         <translation>串口缓冲区已达 1 MiB，采集已停止</translation>
+    </message>
+    <message>
+        <source>Invalid workbench backup.</source>
+        <translation>工作台备份无效。</translation>
+    </message>
+    <message>
+        <source>Settings are busy. Try again.</source>
+        <translation>设置正在写入，请重试。</translation>
+    </message>
+    <message>
+        <source>Settings changed on disk. Restart Akrion to reload them.</source>
+        <translation>磁盘上的设置已更改。请重启 Akrion 加载最新设置。</translation>
     </message>
 </context>
 <context>

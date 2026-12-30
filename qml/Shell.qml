@@ -493,141 +493,255 @@ C.ApplicationWindow {
         objectName: "settingsDialog"
         anchors.centerIn: parent
         width: Math.min(window.width - 32, 480)
-        height: Math.min(parent.height - 24, 510)
+        height: Math.min(parent.height - 24, 550)
         title: qsTr("Settings")
         standardButtons: C.Dialog.Close
-        U.ScrollView {
-            id: settingsScroll
+        property int section: 0
+        onOpened: section = 0
+        ColumnLayout {
             anchors.fill: parent
-            contentWidth: availableWidth
-            ColumnLayout {
-                width: settingsScroll.availableWidth
-                spacing: 16
-                U.Label {
-                    text: qsTr("Language")
-                    font.bold: true
-                }
-                U.ComboBox {
-                    objectName: "languageSelector"
-                    Layout.fillWidth: true
-                    Accessible.name: qsTr("Language")
-                    readonly property var codes: ["system", "zh-CN", "en"]
-                    model: codes
-                    labels: [qsTr("Follow system"), "简体中文", "English"]
-                    currentIndex: codes.indexOf(U.Preferences.language)
-                    onActivated: index => U.Preferences.language = codes[index]
-                }
-                U.Divider {
-                    Layout.fillWidth: true
-                }
-                U.Label {
-                    text: qsTr("Appearance")
-                    font.bold: true
-                }
-                U.Label {
-                    text: qsTr("Choose a workbench theme.")
-                    color: U.Theme.muted
-                }
-                U.ComboBox {
-                    objectName: "themeSelector"
-                    Layout.fillWidth: true
-                    model: ["light", "dark", "system"]
-                    labels: [qsTr("Light"), qsTr("Dark"), qsTr("Follow system")]
-                    currentIndex: model.indexOf(U.Preferences.themeMode)
-                    onActivated: U.Preferences.themeMode = model[currentIndex]
-                }
-                U.Divider {
-                    Layout.fillWidth: true
-                }
-                U.Label {
-                    text: qsTr("Updates") + " · " + Qt.application.version
-                    font.bold: true
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    U.ComboBox {
-                        id: updateChannel
-                        objectName: "updateChannel"
+            spacing: 14
+            RowLayout {
+                Layout.fillWidth: true
+                Repeater {
+                    model: [qsTr("General"), qsTr("Updates"), qsTr("Data")]
+                    U.Button {
+                        required property string modelData
+                        required property int index
                         Layout.fillWidth: true
-                        Accessible.name: qsTr("Update channel")
-                        model: ["stable", "preview"]
-                        labels: [qsTr("Stable"), qsTr("Include previews")]
-                        currentIndex: U.Preferences.updateChannel === "preview" ? 1 : 0
-                        enabled: !runtime.updates.busy
-                        onActivated: index => U.Preferences.updateChannel = model[index]
+                        Layout.preferredWidth: 1
+                        text: modelData
+                        flat: true
+                        checked: settings.section === index
+                        onClicked: settings.section = index
                     }
-                    U.Button {
-                        text: qsTr("Check for updates")
-                        enabled: !runtime.updates.busy
-                        onClicked: runtime.updates.check(updateChannel.model[updateChannel.currentIndex])
-                    }
-                }
-                U.Label {
-                    id: updateStatus
-                    readonly property var result: runtime.updates.result
-                    readonly property var formats: Object.keys(result.assets || {})
-                    readonly property string updateState: result.channel && result.channel !== updateChannel.model[updateChannel.currentIndex] ? "" : (result.status || "")
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    textFormat: Text.PlainText
-                    visible: text.length > 0
-                    text: {
-                        switch (updateState) {
-                        case "checking": return qsTr("Checking GitHub Releases…");
-                        case "current": return qsTr("You have the latest version.");
-                        case "empty": return qsTr("No releases on this channel yet.");
-                        case "available": return qsTr("Akrion %1 is available.").arg(result.latest);
-                        case "downloading": return qsTr("Downloading and verifying SHA-256…");
-                        case "downloaded": return qsTr("Verified download saved to %1").arg(result.path);
-                        case "error": return qsTr("Update failed: %1").arg(result.error);
-                        default: return "";
-                        }
-                    }
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    visible: updateStatus.updateState === "available"
-                    U.ComboBox {
-                        id: updateFormat
-                        Layout.fillWidth: true
-                        visible: updateStatus.formats.length > 0
-                        Accessible.name: qsTr("Package format")
-                        model: updateStatus.formats
-                        currentIndex: model.length ? 0 : -1
-                    }
-                    U.Button {
-                        visible: updateFormat.visible
-                        text: qsTr("Download")
-                        onClicked: runtime.updates.download(updateFormat.model[updateFormat.currentIndex], "")
-                    }
-                    U.Button {
-                        text: qsTr("Release notes")
-                        onClicked: Qt.openUrlExternally(updateStatus.result.page)
-                    }
-                }
-                U.Button {
-                    visible: updateStatus.updateState === "downloaded"
-                    text: qsTr("Open download folder")
-                    onClicked: Qt.openUrlExternally(updateStatus.result.folder)
-                }
-                U.Divider {
-                    Layout.fillWidth: true
-                }
-                U.Label {
-                    text: qsTr("Workspace layout")
-                    font.bold: true
-                }
-                U.Button {
-                    text: qsTr("Reset layout")
-                    onClicked: U.Preferences.resetLayout()
-                }
-                U.Label {
-                    text: qsTr("Restore sidebar widths, selected panels and channel visibility.")
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                    color: U.Theme.muted
                 }
             }
+            U.ScrollView {
+                id: settingsScroll
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentWidth: availableWidth
+                ColumnLayout {
+                    width: settingsScroll.availableWidth
+                    spacing: 12
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: settings.section === 0
+                        spacing: 10
+                        U.Label {
+                            text: qsTr("Language")
+                            font.bold: true
+                        }
+                        U.ComboBox {
+                            objectName: "languageSelector"
+                            Layout.fillWidth: true
+                            Accessible.name: qsTr("Language")
+                            readonly property var codes: ["system", "zh-CN", "en"]
+                            model: codes
+                            labels: [qsTr("Follow system"), "简体中文", "English"]
+                            currentIndex: codes.indexOf(U.Preferences.language)
+                            onActivated: index => U.Preferences.language = codes[index]
+                        }
+                        U.Divider {
+                            Layout.fillWidth: true
+                        }
+                        U.Label {
+                            text: qsTr("Appearance")
+                            font.bold: true
+                        }
+                        U.Label {
+                            text: qsTr("Choose a workbench theme.")
+                            color: U.Theme.muted
+                        }
+                        U.ComboBox {
+                            objectName: "themeSelector"
+                            Layout.fillWidth: true
+                            model: ["light", "dark", "system"]
+                            labels: [qsTr("Light"), qsTr("Dark"), qsTr("Follow system")]
+                            currentIndex: model.indexOf(U.Preferences.themeMode)
+                            onActivated: U.Preferences.themeMode = model[currentIndex]
+                        }
+                        U.Divider {
+                            Layout.fillWidth: true
+                        }
+                        U.Label {
+                            text: qsTr("Workspace layout")
+                            font.bold: true
+                        }
+                        U.Button {
+                            text: qsTr("Reset layout")
+                            onClicked: U.Preferences.resetLayout()
+                        }
+                        U.Label {
+                            text: qsTr("Restore sidebar widths, selected panels and channel visibility.")
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                            color: U.Theme.muted
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: settings.section === 1
+                        spacing: 12
+                        U.Label {
+                            text: qsTr("Updates") + " · " + Qt.application.version
+                            font.bold: true
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            U.ComboBox {
+                                id: updateChannel
+                                objectName: "updateChannel"
+                                Layout.fillWidth: true
+                                Accessible.name: qsTr("Update channel")
+                                model: ["stable", "preview"]
+                                labels: [qsTr("Stable"), qsTr("Include previews")]
+                                currentIndex: U.Preferences.updateChannel === "preview" ? 1 : 0
+                                enabled: !runtime.updates.busy
+                                onActivated: index => U.Preferences.updateChannel = model[index]
+                            }
+                            U.Button {
+                                text: qsTr("Check for updates")
+                                enabled: !runtime.updates.busy
+                                onClicked: runtime.updates.check(updateChannel.model[updateChannel.currentIndex])
+                            }
+                        }
+                        U.Label {
+                            id: updateStatus
+                            readonly property var result: runtime.updates.result
+                            readonly property var formats: Object.keys(result.assets || {})
+                            readonly property string updateState: result.channel && result.channel !== updateChannel.model[updateChannel.currentIndex] ? "" : (result.status || "")
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            textFormat: Text.PlainText
+                            visible: text.length > 0
+                            text: {
+                                switch (updateState) {
+                                case "checking": return qsTr("Checking GitHub Releases…");
+                                case "current": return qsTr("You have the latest version.");
+                                case "empty": return qsTr("No releases on this channel yet.");
+                                case "available": return qsTr("Akrion %1 is available.").arg(result.latest);
+                                case "downloading": return qsTr("Downloading and verifying SHA-256…");
+                                case "downloaded": return qsTr("Verified download saved to %1").arg(result.path);
+                                case "error": return qsTr("Update failed: %1").arg(result.error);
+                                default: return "";
+                                }
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            visible: updateStatus.updateState === "available"
+                            U.ComboBox {
+                                id: updateFormat
+                                Layout.fillWidth: true
+                                visible: updateStatus.formats.length > 0
+                                Accessible.name: qsTr("Package format")
+                                model: updateStatus.formats
+                                currentIndex: model.length ? 0 : -1
+                            }
+                            U.Button {
+                                visible: updateFormat.visible
+                                text: qsTr("Download")
+                                onClicked: runtime.updates.download(updateFormat.model[updateFormat.currentIndex], "")
+                            }
+                            U.Button {
+                                text: qsTr("Release notes")
+                                onClicked: Qt.openUrlExternally(updateStatus.result.page)
+                            }
+                        }
+                        U.Button {
+                            visible: updateStatus.updateState === "downloaded"
+                            text: qsTr("Open download folder")
+                            onClicked: Qt.openUrlExternally(updateStatus.result.folder)
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: settings.section === 2
+                        spacing: 12
+                        U.Label {
+                            text: qsTr("Profile folder")
+                            font.bold: true
+                        }
+                        U.Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WrapAnywhere
+                            textFormat: Text.PlainText
+                            text: U.Preferences.profilePath
+                            color: U.Theme.muted
+                        }
+                        U.Button {
+                            text: qsTr("Open folder")
+                            onClicked: Qt.openUrlExternally(U.Preferences.profileFolder)
+                        }
+                        U.Divider { Layout.fillWidth: true }
+                        U.Label {
+                            text: qsTr("Workbench backup")
+                            font.bold: true
+                        }
+                        U.Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            text: qsTr("Save the language, theme, update channel and workspace layout in this profile.")
+                            color: U.Theme.muted
+                        }
+                        U.Label {
+                            text: U.Preferences.backupTime ? qsTr("Last backup: %1").arg(U.Preferences.backupTime) : qsTr("No backup yet")
+                        }
+                        RowLayout {
+                            U.Button {
+                                objectName: "createWorkbenchBackup"
+                                text: qsTr("Back up now")
+                                onClicked: {
+                                    if (U.Preferences.backupTime)
+                                        confirmBackup.ask(false);
+                                    else
+                                        U.Preferences.createBackup();
+                                }
+                            }
+                            U.Button {
+                                objectName: "restoreWorkbenchBackup"
+                                text: qsTr("Restore backup")
+                                enabled: !!U.Preferences.backupTime && !runtime.updates.busy
+                                onClicked: confirmBackup.ask(true)
+                            }
+                        }
+                    }
+                    U.Label {
+                        visible: !!U.Preferences.error
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                        color: U.Theme.error
+                        text: qsTranslate("Status", U.Preferences.error)
+                    }
+                }
+            }
+        }
+    }
+    U.Dialog {
+        id: confirmBackup
+        objectName: "confirmWorkbenchBackup"
+        property bool restoring
+        function ask(restore) {
+            restoring = restore;
+            open();
+        }
+        anchors.centerIn: parent
+        width: Math.min(window.width - 32, 420)
+        title: restoring ? qsTr("Restore backup") : qsTr("Back up now")
+        standardButtons: C.Dialog.Ok | C.Dialog.Cancel
+        U.Label {
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: confirmBackup.restoring ? qsTr("Replace your current workbench settings with the backup?") : qsTr("Replace the previous backup with your current workbench settings?")
+        }
+        onAccepted: {
+            if (restoring)
+                U.Preferences.restoreBackup();
+            else
+                U.Preferences.createBackup(true);
         }
     }
     U.Dialog {

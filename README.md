@@ -13,7 +13,7 @@ Find versioned downloads in [GitHub Releases](https://github.com/Zw-awa/Akrion/r
 | Windows x64 download | How to use it |
 | --- | --- |
 | `Akrion-…-windows-x64-setup.exe` | Choose English or Simplified Chinese in the installer, then open **Akrion** from Start. It installs for your account under `%LOCALAPPDATA%\Programs\Akrion`. |
-| `Akrion-…-windows-x64.msi` | Install for all users in `Program Files`. Administrators can deploy with `msiexec /i Akrion-v0.3.0-rc.2-windows-x64.msi /qn`. |
+| `Akrion-…-windows-x64.msi` | Install for all users in `Program Files`. Administrators can deploy with `msiexec /i Akrion-v0.3.0-rc.3-windows-x64.msi /qn`. |
 | `Akrion-…-windows-x64.zip` | Extract the entire ZIP and launch `akrion-gui.exe`. Keep the `bundled` and `qml` folders alongside the executables. |
 
 | Linux x86-64 download | How to use it |
@@ -27,7 +27,7 @@ All downloads include the Qt runtime, the command-line tool and five plugins for
 
 ## Get started
 
-The workbench follows the system language. Press **Ctrl+,** and choose **Settings → Language** to switch between **Follow system**, **简体中文** and **English**. The change takes effect immediately, including during recording.
+The workbench follows the system language. Press **Ctrl+,** and choose **Settings → General → Language** to switch between **Follow system**, **简体中文** and **English**. The change takes effect immediately, including during recording.
 
 Try the built-in signal generator to make a recording without connecting hardware.
 
@@ -56,7 +56,7 @@ Run these commands in PowerShell from the folder containing `akrion.exe`. They c
 
 ### Headless automation
 
-Use `akrion --headless commands` to discover the active command set. For scripts and agents, `--headless --stdin` accepts one JSON line and emits structured events followed by a terminal result. See the [CLI guide](docs/cli.md) for a complete Python example and [AGENTS.md](AGENTS.md) for repository conventions.
+Use `akrion --headless commands` to discover the active command set. For scripts and agents, `--headless --stdin` accepts one JSON line and emits structured events followed by a terminal result. See the [CLI guide](docs/cli.md) for a complete Python example.
 
 ```sh
 akrion --headless demo --duration 0.5 --seed 42
@@ -95,6 +95,8 @@ Install Ninja, CMake 3.24+, Qt 6.5+ with Qt Quick, Quick Controls, Network, Seri
 In **Settings → Updates**, select **Stable** or **Include previews**, then **Check for updates**. Choose a package and select **Download**. Open the download folder to install the verified file. For a manually installed plugin, choose **Plugins → Update from folder** and restart. **Roll back** restores the previous package.
 
 **Where are recordings and settings stored?**
+
+Use **Settings → Data → Open folder** to open the current profile. **Back up now** saves the language, theme, update channel and workspace layout to `appearance.backup.json`. Each profile keeps one backup. **Restore backup** applies it immediately. Plugin settings and recordings live separately.
 
 Windows stores recordings in the roaming application data folder and plugin settings in local application data. Set `AKRION_STORE` and `AKRION_HOME` respectively to choose separate directories.
 

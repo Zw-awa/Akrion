@@ -1,6 +1,8 @@
 #include "gui/appearance.h"
+#include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QJsonDocument>
 #include <QStyleHints>
 #include <QTemporaryDir>
 #include <QTextStream>
@@ -52,6 +54,42 @@ int main(int argc, char **argv) {
             !preferences.sync())
             return 6;
     }
+    {
+        QFile profile(home.filePath("appearance.json"));
+        if (!profile.open(QIODevice::WriteOnly))
+            return 12;
+        profile.write(R"({"future":{"keep":1},"language":"en"})");
+        profile.close();
+        Appearance first(home.path()), second(home.path());
+        first.setValue("sidebarWidth", 341);
+        first.setUpdateChannel("preview");
+        first.setThemeMode("dark");
+        if (!first.createBackup() || first.backupTime().isEmpty())
+            return 13;
+        second.setLanguage("zh-CN");
+        if (second.createBackup(true) || second.sync() || second.error().isEmpty() || second.restoreBackup())
+            return 14;
+        first.setLanguage("zh-CN");
+        first.resetLayout();
+        first.setThemeMode("light");
+        first.setUpdateChannel("stable");
+        if (!first.sync() || !first.restoreBackup() || first.language() != "en" ||
+            first.themeMode() != "dark" || first.updateChannel() != "preview" ||
+            first.layout().value("sidebarWidth") != 341)
+            return 15;
+        if (!profile.open(QIODevice::ReadOnly) ||
+            QJsonDocument::fromJson(profile.readAll()).object().value("future").toObject().value("keep") != 1)
+            return 16;
+        QFile backup(home.filePath("appearance.backup.json"));
+        if (!backup.open(QIODevice::WriteOnly))
+            return 17;
+        backup.write(R"({"format":"akrion.appearance/1","language":"zh-CN"})");
+        backup.close();
+        if (first.restoreBackup() || first.language() != "en" || first.error().isEmpty())
+            return 18;
+        if (!first.createBackup(true))
+            return 19;
+    }
     QFile corrupt(home.path() + "/appearance.json");
     if (!corrupt.open(QIODevice::WriteOnly))
         return 7;
@@ -66,6 +104,19 @@ int main(int argc, char **argv) {
     corrupt.open(QIODevice::ReadOnly);
     if (corrupt.readAll() != "{invalid")
         return 9;
+    corrupt.close();
+    {
+        Appearance preferences(home.path());
+        if (!preferences.restoreBackup() || !preferences.error().isEmpty() ||
+            preferences.language() != "en" || preferences.themeMode() != "dark")
+            return 20;
+        const auto copies = QDir(home.path()).entryList({"appearance.json.broken-*"});
+        if (copies.size() != 1)
+            return 21;
+        QFile original(home.filePath(copies.first()));
+        if (!original.open(QIODevice::ReadOnly) || original.readAll() != "{invalid")
+            return 22;
+    }
     QTextStream(stdout)
         << "Theme persistence, system theme, layout reset and corrupt-file preservation passed\n";
     return 0;

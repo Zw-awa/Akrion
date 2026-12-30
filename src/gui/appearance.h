@@ -3,6 +3,7 @@
 #include <QObject>
 #include <QTimer>
 #include <QVariantMap>
+#include <QUrl>
 namespace akrion::gui {
 class Appearance final : public QObject {
     Q_OBJECT
@@ -12,6 +13,9 @@ class Appearance final : public QObject {
     Q_PROPERTY(QString themeMode READ themeMode WRITE setThemeMode NOTIFY themeChanged)
     Q_PROPERTY(bool dark READ dark NOTIFY themeChanged)
     Q_PROPERTY(QVariantMap layout READ layout NOTIFY layoutChanged)
+    Q_PROPERTY(QString profilePath READ profilePath CONSTANT)
+    Q_PROPERTY(QUrl profileFolder READ profileFolder CONSTANT)
+    Q_PROPERTY(QString backupTime READ backupTime NOTIFY backupChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
   public:
     explicit Appearance(QString root, QObject *parent = nullptr);
@@ -29,6 +33,11 @@ class Appearance final : public QObject {
     void setThemeMode(const QString &mode);
     Q_INVOKABLE void setValue(const QString &key, const QVariant &value);
     Q_INVOKABLE void resetLayout();
+    QString profilePath() const;
+    QUrl profileFolder() const;
+    QString backupTime() const;
+    Q_INVOKABLE bool createBackup(bool replace = false);
+    Q_INVOKABLE bool restoreBackup();
     Q_INVOKABLE bool sync();
   signals:
     void updateChannelChanged();
@@ -36,10 +45,17 @@ class Appearance final : public QObject {
     void themeChanged();
     void layoutChanged();
     void errorChanged();
+    void backupChanged();
 
   private:
     bool eventFilter(QObject *watched, QEvent *event) override;
     void schedule();
+    QJsonObject preferences() const;
+    enum class Operation { Save, Backup, ReplaceBackup, Restore };
+    bool save(const QJsonObject &values, Operation operation);
+    bool fail(const QString &message);
+    QByteArray m_original;
+    QString m_backupPath;
     QString m_updateChannel = "stable";
     QString m_language = "system";
     QString m_path, m_mode = "light", m_error;
