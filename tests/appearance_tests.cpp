@@ -8,10 +8,20 @@ using akrion::gui::Appearance;
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
     QTemporaryDir home;
+    if (Appearance::resolveLanguage("system", "zh-Hans-CN") != "zh-CN" ||
+        Appearance::resolveLanguage("system", "en-GB") != "en" ||
+        Appearance::resolveLanguage("system", "fr-FR") != "en" ||
+        Appearance::resolveLanguage("en", "zh-CN") != "en" ||
+        Appearance::resolveLanguage("zh-CN", "en-US") != "zh-CN")
+        return 10;
     {
         Appearance preferences(home.path());
         if (preferences.themeMode() != "light" || preferences.dark())
             return 1;
+        if (preferences.language() != "system")
+            return 11;
+        preferences.setLanguage("zh-CN");
+        preferences.setLanguage("unsupported");
         preferences.setThemeMode("dark");
         preferences.setValue("sidebarWidth", 312);
         preferences.setValue("selectedTool", "akrion.records/recording");
@@ -21,7 +31,7 @@ int main(int argc, char **argv) {
     }
     {
         Appearance preferences(home.path());
-        if (preferences.themeMode() != "dark" ||
+        if (preferences.language() != "zh-CN" || preferences.themeMode() != "dark" ||
             preferences.layout().value("sidebarWidth") != 312 ||
             preferences.layout().value("akrion.waveform/plot/channelsOpen").toBool())
             return 3;
@@ -35,7 +45,7 @@ int main(int argc, char **argv) {
             return 5;
 #endif
         preferences.resetLayout();
-        if (!preferences.layout().isEmpty() || preferences.themeMode() != "system" ||
+        if (preferences.language() != "zh-CN" || !preferences.layout().isEmpty() || preferences.themeMode() != "system" ||
             !preferences.sync())
             return 6;
     }

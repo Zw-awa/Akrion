@@ -19,13 +19,22 @@ env['QT_QPA_PLATFORM'] = 'windows'
 env['QT_FORCE_STDERR_LOGGING'] = '1'
 with tempfile.TemporaryDirectory(prefix='akrion-package-') as temp:
     env.update(AKRION_HOME=temp+'/profile', AKRION_STORE=temp+'/runs')
-    for theme in ('light', 'dark'):
+    profile = Path(temp) / 'profile'
+    profile.mkdir()
+    for theme, language, title in [('light', 'en', 'Settings'), ('dark', 'zh-CN', '设置')]:
+        (profile / 'appearance.json').write_text(json.dumps({'language': language}), encoding='utf-8')
+        metrics = output / (theme + '.json')
+        env['AKRION_TEST_METRICS'] = str(metrics)
+        metrics.unlink(missing_ok=True)
         env.update(AKRION_TEST_THEME=theme, AKRION_SCREENSHOT=str(output/(theme+'.png')))
         result = subprocess.run([str(package/'akrion-gui.exe'), '--smoke-test'], cwd=package,
                                 env=env, capture_output=True, text=True, timeout=30)
         (output/(theme+'.log')).write_text(result.stdout+result.stderr, encoding='utf-8')
         if result.returncode:
             raise RuntimeError(result.stdout+result.stderr)
+        actual = json.loads(metrics.read_text(encoding='utf-8'))
+        if actual['language'] != language or actual['settingsTitle'] != title:
+            raise RuntimeError(f'Unexpected language in packaged application: {actual}')
     result = subprocess.run([str(package/'akrion.exe'), 'doctor', '--json'], cwd=package,
                             env=env, capture_output=True, text=True, timeout=30)
     if result.returncode:

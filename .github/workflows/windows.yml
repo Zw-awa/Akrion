@@ -40,6 +40,11 @@ jobs:
           python -m aqt install-qt windows desktop $env:QT_VERSION win64_mingw -m qtserialport -O $env:QT_ROOT
       - name: Build and stage the standalone application
         run: ./tools/qt.ps1 deploy -Ninja -AgentSafe
+      - name: Check Qt translation coverage
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cmake --build build/qt-ninja --target update-translations
+          git diff --exit-code -- i18n
       - name: Run CTest including independent plugin integration
         run: ./tools/qt.ps1 test -Ninja -AgentSafe
       - name: Install NSIS 3.13

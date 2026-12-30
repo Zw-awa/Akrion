@@ -20,12 +20,19 @@ VIAddVersionKey "LegalCopyright" "Akrion contributors"
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
+!define MUI_LANGDLL_ALLLANGUAGES
+!define MUI_LANGDLL_WINDOWTITLE "Akrion"
+!define MUI_LANGDLL_INFO "Choose setup language / 选择安装语言"
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "SimpChinese"
 
+LangString RequiresX64 ${LANG_ENGLISH} "Akrion requires 64-bit Windows."
+LangString RequiresX64 ${LANG_SIMPCHINESE} "Akrion 需要 64 位 Windows。"
+
 Function .onInit
+  !insertmacro MUI_LANGDLL_DISPLAY
   ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP "Akrion requires 64-bit Windows." /SD IDOK
+    MessageBox MB_ICONSTOP "$(RequiresX64)" /SD IDOK
     Abort
   ${EndIf}
 FunctionEnd
@@ -36,6 +43,7 @@ Section "Akrion"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   ${If} $INSTDIR == "${APPDIR}"
     CreateShortcut "$SMPROGRAMS\Akrion.lnk" "$INSTDIR\akrion-gui.exe"
+    WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallerLanguage" "$LANGUAGE"
     WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "Akrion"
     WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${LABEL}"
     WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\akrion-gui.exe"
@@ -45,6 +53,15 @@ Section "Akrion"
     WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
   ${EndIf}
 SectionEnd
+
+Function un.onInit
+  ${If} $INSTDIR == "${APPDIR}"
+    ReadRegStr $0 HKCU "${UNINSTALL_KEY}" "InstallerLanguage"
+    ${If} $0 != ""
+      StrCpy $LANGUAGE $0
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
 
 Section "Uninstall"
   ${If} $INSTDIR == "${APPDIR}"

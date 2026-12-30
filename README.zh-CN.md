@@ -12,12 +12,14 @@ Akrion 是一款嵌入式开发工作台。通过串口连接开发板，在同�
 
 | Windows x64 下载文件 | 使用方式 |
 | --- | --- |
-| `Akrion-…-windows-x64-setup.exe` | 双击安装，通过开始菜单打开 **Akrion**。默认安装到当前用户的 `%LOCALAPPDATA%\Programs\Akrion`。 |
+| `Akrion-…-windows-x64-setup.exe` | 双击运行，选择简体中文或英语完成安装，通过开始菜单打开 **Akrion**。默认安装到当前用户的 `%LOCALAPPDATA%\Programs\Akrion`。 |
 | `Akrion-…-windows-x64.zip` | 完整解压，双击 `akrion-gui.exe`。请将 `bundled`、`qml` 等目录与程序放在一起。 |
 
 两个版本都包含 Qt 运行库、命令行工具，以及串口采集、NDJSON 解码、波形、记录与回放、算法演示五个插件。
 
 ## 快速开始
+
+工作台默认跟随系统语言。按 **Ctrl+,** 打开 **设置 → 语言**，可以选择 **跟随系统**、**简体中文** 或 **English**。切换即时生效，录制期间也可以更改。
 
 用内置信号源就能完成第一次录制。
 
@@ -58,7 +60,7 @@ Windows x64 构建使用 Qt 6.9.3 和 MinGW 13.1。桌面应用与命令行工�
 <details>
 <summary>在 Windows 上从源码构建</summary>
 
-安装 Ninja、CMake 3.24 或更新版本、Qt 6.5 或更新版本和配套的 MinGW 工具链。Qt 组件需要包含 Qt Quick、Quick Controls 和 SerialPort。如需指定 Qt 路径，请参考 [环境配置示例](.env.example)。在项目根目录打开 PowerShell 并执行以下命令。
+安装 Ninja、CMake 3.24 或更新版本、Qt 6.5 或更新版本和配套的 MinGW 工具链。Qt 组件需要包含 Qt Quick、Quick Controls、SerialPort 和 Linguist Tools。如需指定 Qt 路径，请参考 [环境配置示例](.env.example)。在项目根目录打开 PowerShell 并执行以下命令。
 
 ```powershell
 .\tools\qt.ps1 build -Ninja -AgentSafe
@@ -74,7 +76,7 @@ Windows x64 构建使用 Qt 6.9.3 和 MinGW 13.1。桌面应用与命令行工�
 
 Windows 默认将实验记录保存在用户的漫游应用数据目录，将插件和设置保存在本地应用数据目录。可分别通过环境变量 `AKRION_STORE` 和 `AKRION_HOME` 指定位置。
 
-**如何恢复内置工具？**
+**升级后，部分内置工具仍显示旧语言，如何更新？**
 
 打开 **插件 → 恢复默认组合**，然后重启 Akrion。遇到启动问题时，可以运行 `.\akrion-gui.exe --safe` 进入插件管理界面。
 

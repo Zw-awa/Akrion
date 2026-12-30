@@ -1,3 +1,4 @@
+pragma Translator: "WaveformPanel"
 import QtQuick
 import QtQuick.Controls as C
 import QtQuick.Layouts
@@ -15,6 +16,9 @@ Item {
     property bool inspectorExpanded: false
     function toggleChannels() {
         U.Preferences.setValue(layoutKey + "channelsOpen", !channelsOpen);
+    }
+    function groupName(label) {
+        return label === "No unit" ? qsTr("No unit") : label;
     }
     property var activeGroups: controller ? controller.groupInfo.filter(function (group) {
         return group.visibleChannels > 0;
@@ -57,23 +61,24 @@ Item {
                     color: U.Theme.accent
                 }
                 U.Label {
-                    text: "波形"
+                    text: qsTr("Waveform")
                     font.bold: true
-                    visible: root.width > 560
+                    visible: root.width > 650
                 }
                 U.Label {
-                    text: controller.paused ? "已暂停" : controller.totalFrames ? "实时跟随" : "等待数据"
+                    text: controller.paused ? qsTr("Paused") : controller.totalFrames ? qsTr("Live") : qsTr("Waiting for data")
                     color: U.Theme.muted
-                    visible: root.width > 700
+                    visible: root.width > 790
                 }
                 Item {
                     Layout.fillWidth: true
                 }
                 U.ComboBox {
                     id: axis
-                    implicitWidth: 100
+                    implicitWidth: 120
                     visible: root.width > 600
-                    model: ["设备时间", "主机时间"]
+                    model: ["device", "host"]
+                    labels: [qsTr("Device time"), qsTr("Host time")]
                     currentIndex: controller.timeAxis === "host" ? 1 : 0
                     onActivated: controller.timeAxis = currentIndex ? "host" : "device"
                 }
@@ -86,14 +91,14 @@ Item {
                     onActivated: controller.windowSeconds = [1, 5, 10, 30, 60][currentIndex]
                 }
                 U.Button {
-                    text: controller.paused ? "继续" : "暂停"
+                    text: controller.paused ? qsTr("Resume") : qsTr("Pause")
                     flat: true
                     checked: controller.paused
                     onClicked: controller.paused = !controller.paused
-                    hint: "暂停画面，采集继续"
+                    hint: qsTr("Pause the display while capture continues")
                 }
                 U.Button {
-                    text: "跟随"
+                    text: qsTr("Follow")
                     flat: true
                     visible: root.width > 500
                     onClicked: {
@@ -102,7 +107,7 @@ Item {
                     }
                 }
                 U.Button {
-                    text: "适应 Y"
+                    text: qsTr("Fit Y")
                     flat: true
                     visible: root.width > 660
                     onClicked: root.activeGroups.forEach(g => controller.resetGroupRange(g.key))
@@ -110,13 +115,13 @@ Item {
                 U.Button {
                     glyph: "settings"
                     flat: true
-                    hint: "波形设置"
+                    hint: qsTr("Waveform settings")
                     onClicked: plotSettings.open()
                 }
                 U.Button {
                     glyph: "sidebar"
                     flat: true
-                    hint: "显示或收起通道"
+                    hint: qsTr("Toggle channels")
                     checked: channelPane.visible || channelDrawer.opened
                     onClicked: root.narrow ? channelDrawer.open() : root.toggleChannels()
                 }
@@ -185,7 +190,7 @@ Item {
                         U.Label {
                             x: parent.width + 12
                             y: 4
-                            text: modelData.unit ? modelData.label + " [" + modelData.unit + "]" : modelData.label
+                            text: modelData.unit ? modelData.label + " [" + modelData.unit + "]" : root.groupName(modelData.label)
                             color: U.Theme.muted
                             font.pixelSize: 10
                         }
@@ -256,7 +261,7 @@ Item {
 
                         U.Label {
                             Layout.fillWidth: true
-                            text: controller.cursorTimeLabel + (controller.cursorSnapped ? " · " + controller.cursorSnapLabel : "")
+                            text: controller.cursorTimeLabel + (controller.cursorSnapLabel ? " · " + qsTranslate("WaveformPanel", controller.cursorSnapLabel) : "")
                             elide: Text.ElideRight
                             color: U.Theme.muted
                             font.pixelSize: 10
@@ -300,7 +305,7 @@ Item {
                         width: parent.width
                         wrapMode: Text.Wrap
                         horizontalAlignment: Text.AlignHCenter
-                        text: "准备好，接收下一段信号"
+                        text: qsTr("Ready for a signal")
                         font.bold: true
                         color: U.Theme.text
                     }
@@ -309,7 +314,7 @@ Item {
                         width: parent.width
                         wrapMode: Text.Wrap
                         horizontalAlignment: Text.AlignHCenter
-                        text: "连接设备、启动演示，或回放已有记录"
+                        text: qsTr("Connect a device, start a demo or replay a recording")
                         color: U.Theme.muted
                         font.pixelSize: 11
                     }
@@ -341,13 +346,13 @@ Item {
                 anchors.leftMargin: 16
                 anchors.rightMargin: 12
                 U.Label {
-                    text: controller.follow ? "实时位置" : "浏览历史"
+                    text: controller.follow ? qsTr("Live view") : qsTr("History")
                     color: controller.follow ? U.Theme.success : U.Theme.warning
                     font.pixelSize: 10
                 }
                 U.Label {
-                    visible: root.width > 650
-                    text: "滚轮缩放 · 拖动平移 · 双击复位"
+                    visible: root.width > 740
+                    text: qsTr("Scroll to zoom · Drag to pan · Double-click to reset")
                     color: U.Theme.muted
                     font.pixelSize: 10
                     Layout.leftMargin: 12
@@ -356,7 +361,7 @@ Item {
                     Layout.fillWidth: true
                 }
                 U.Label {
-                    text: controller.totalFrames + " 帧  /  缓存 " + controller.bufferedFrames + "  /  缺口 " + controller.droppedFrames
+                    text: qsTr("Frames %1  /  Buffered %2  /  Gaps %3").arg(controller.totalFrames).arg(controller.bufferedFrames).arg(controller.droppedFrames)
                     font.family: U.Theme.mono
                     font.pixelSize: 10
                     color: U.Theme.muted
@@ -377,7 +382,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.margins: 14
                     U.Label {
-                        text: "通道"
+                        text: qsTr("Channels")
                         font.bold: true
                         Layout.fillWidth: true
                     }
@@ -388,7 +393,7 @@ Item {
                     }
                 }
                 U.Label {
-                    text: "收到数据后自动发现通道"
+                    text: qsTr("Channels appear as data arrives")
                     visible: controller.channelCount === 0
                     Layout.margins: 14
                     Layout.fillWidth: true
@@ -435,7 +440,7 @@ Item {
                                     implicitWidth: 24
                                     implicitHeight: 24
                                     flat: true
-                                    hint: "通道设置"
+                                    hint: qsTr("Channel settings")
                                     onClicked: channelEditor.edit(channel.key, channel.label, channel.channelColor, channel.groupKey)
                                 }
                             }
@@ -455,7 +460,7 @@ Item {
                     }
                 }
                 U.Button {
-                    text: root.inspectorExpanded ? "收起 Y 轴设置" : "Y 轴设置"
+                    text: root.inspectorExpanded ? qsTr("Hide Y-axis settings") : qsTr("Y-axis settings")
                     flat: true
                     Layout.fillWidth: true
                     Layout.margins: 10
@@ -473,13 +478,13 @@ Item {
                             Layout.fillWidth: true
                             spacing: 6
                             U.Label {
-                                text: modelData.label
+                                text: root.groupName(modelData.label)
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 font.bold: true
                             }
                             U.CheckBox {
-                                text: "自动范围"
+                                text: qsTr("Auto range")
                                 checked: modelData.autoRange
                                 onToggled: controller.setGroupAutoRange(modelData.key, checked)
                             }
@@ -487,7 +492,7 @@ Item {
                                 id: minimum
                                 enabled: !modelData.autoRange
                                 Layout.fillWidth: true
-                                placeholderText: "最小值"
+                                placeholderText: qsTr("Minimum")
                                 text: Number(modelData.minimum).toPrecision(5)
                                 validator: DoubleValidator {}
                             }
@@ -495,18 +500,18 @@ Item {
                                 id: maximum
                                 enabled: !modelData.autoRange
                                 Layout.fillWidth: true
-                                placeholderText: "最大值"
+                                placeholderText: qsTr("Maximum")
                                 text: Number(modelData.maximum).toPrecision(5)
                                 validator: DoubleValidator {}
                             }
                             RowLayout {
                                 U.Button {
-                                    text: "应用"
+                                    text: qsTr("Apply")
                                     enabled: !modelData.autoRange
                                     onClicked: controller.setGroupRange(modelData.key, Number(minimum.text), Number(maximum.text))
                                 }
                                 U.Button {
-                                    text: "适应数据"
+                                    text: qsTr("Fit data")
                                     flat: true
                                     onClicked: controller.resetGroupRange(modelData.key)
                                 }
@@ -548,7 +553,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(380, parent.width - 32)
         height: Math.min(parent.height - 24, 430)
-        title: "通道设置"
+        title: qsTr("Channel settings")
         standardButtons: C.Dialog.Ok | C.Dialog.Cancel
         property string channelKey
         function edit(key, label, color, group) {
@@ -566,14 +571,14 @@ Item {
                 width: editorScroll.availableWidth
                 spacing: 10
                 U.Label {
-                    text: "显示名称"
+                    text: qsTr("Display name")
                 }
                 U.TextField {
                     id: channelName
                     Layout.fillWidth: true
                 }
                 U.Label {
-                    text: "颜色"
+                    text: qsTr("Color")
                 }
                 U.TextField {
                     id: channelColor
@@ -583,15 +588,16 @@ Item {
                     }
                 }
                 U.Label {
-                    text: "分组"
+                    text: qsTr("Group")
                 }
                 U.ComboBox {
                     id: channelGroup
                     Layout.fillWidth: true
                     model: controller.groupKeys
+                    labels: controller.groupKeys.map(key => root.groupName(key))
                 }
                 U.Label {
-                    text: "单位由数据源或记录中的通道元信息提供。"
+                    text: qsTr("Units come from the data source or the recorded channel metadata.")
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     color: U.Theme.muted
@@ -611,7 +617,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(400, parent.width - 32)
         height: Math.min(parent.height - 24, 370)
-        title: "波形设置"
+        title: qsTr("Waveform settings")
         standardButtons: C.Dialog.Close
         U.ScrollView {
             id: plotScroll
@@ -621,28 +627,29 @@ Item {
                 width: plotScroll.availableWidth
                 spacing: 12
                 U.Label {
-                    text: "时间轴"
+                    text: qsTr("Time axis")
                 }
                 U.ComboBox {
                     Layout.fillWidth: true
-                    model: ["设备时间", "主机时间"]
+                    model: ["device", "host"]
+                    labels: [qsTr("Device time"), qsTr("Host time")]
                     currentIndex: controller.timeAxis === "host" ? 1 : 0
                     onActivated: controller.timeAxis = currentIndex ? "host" : "device"
                 }
                 U.CheckBox {
-                    text: "绘制算法未启用的样本"
+                    text: qsTr("Plot samples with the algorithm disabled")
                     checked: controller.includeDisabledSamples
                     onToggled: controller.includeDisabledSamples = checked
                 }
                 U.Button {
-                    text: "跟随最新数据"
+                    text: qsTr("Follow latest data")
                     onClicked: {
                         controller.follow = true;
                         controller.paused = false;
                     }
                 }
                 U.Button {
-                    text: "适应所有 Y 轴"
+                    text: qsTr("Fit all Y axes")
                     onClicked: root.activeGroups.forEach(g => controller.resetGroupRange(g.key))
                 }
             }

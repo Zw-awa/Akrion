@@ -119,7 +119,7 @@ Recorder::~Recorder() {
 bool Recorder::startCapture(const core::RunConfig &c, const QString &root, const QString &source,
                             QString *error) {
     if (recording()) {
-        *error = "Recording already active";
+        *error = QT_TRANSLATE_NOOP("Status", "Recording already active");
         return false;
     }
     config = c;
@@ -136,7 +136,8 @@ bool Recorder::startCapture(const core::RunConfig &c, const QString &root, const
     failed = false;
     generatedSequence = 0;
     lastRunId = writer->runId();
-    status = "Recording " + lastRunId;
+    messageId = lastRunId;
+    status = QT_TRANSLATE_NOOP("Status", "Recording %1");
     emit changed();
     return true;
 }
@@ -152,13 +153,14 @@ bool Recorder::finish(bool interrupted, QString *error) {
     validator.reset();
     if (!ok)
         failed = true;
-    status = ok ? "Saved " + lastRunId : *error;
+    messageId = lastRunId;
+    status = ok ? QT_TRANSLATE_NOOP("Status", "Saved %1") : *error;
     emit changed();
     return ok && !failed;
 }
 bool Recorder::startRecording(const QString &name) {
     if (!streamActive) {
-        status = "请先启动数据源，再开始记录";
+        status = QT_TRANSLATE_NOOP("Status", "Start a source before recording");
         emit changed();
         return false;
     }
@@ -191,7 +193,7 @@ QVariantList Recorder::history() const {
 }
 bool Recorder::replay(const QString &id) {
     if (recording()) {
-        status = "Stop recording before replay";
+        status = QT_TRANSLATE_NOOP("Status", "Stop recording before replay");
         emit changed();
         return false;
     }
@@ -223,7 +225,8 @@ bool Recorder::replay(const QString &id) {
         &error);
     host.endStream();
     ok = ok && eventsOk && delivered && errors.isEmpty();
-    status = ok ? "Replayed " + id : (error.isEmpty() ? "Corrupt replay records" : error);
+    messageId = id;
+    status = ok ? QT_TRANSLATE_NOOP("Status", "Replayed %1") : (error.isEmpty() ? QT_TRANSLATE_NOOP("Status", "Corrupt replay records") : error);
     emit changed();
     return ok;
 }

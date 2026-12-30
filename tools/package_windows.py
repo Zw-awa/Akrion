@@ -52,7 +52,7 @@ def build_setup(compiler, payload, version, label):
             relative = str(path.relative_to(payload)).replace('$', '$$')
             script.write(f'{command} "$INSTDIR\\{relative}"\n')
     setup = payload.with_name(f'{payload.name}-setup.exe')
-    subprocess.run([compiler, '/V2', f'/DVERSION={version}', f'/DLABEL={label}',
+    subprocess.run([compiler, '/V2', '/INPUTCHARSET', 'UTF8', f'/DVERSION={version}', f'/DLABEL={label}',
                     f'/DOUTPUT={setup}', f'/DPAYLOAD={payload}', f'/DREMOVE_FILES={instructions}',
                     ROOT / 'tools/windows.nsi'], check=True)
     installed = payload.parent / 'Installed Akrion'

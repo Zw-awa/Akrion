@@ -122,9 +122,9 @@ bool AlgorithmsPlugin::start(sdk::Host &host, QString *) {
         return false;
     if (host.gui()) {
         panel = std::make_unique<SourcePanel>(host, "akrion.demo");
-        return host.addPanel({"demo", "算法演示", "pulse", akrion::sdk::PanelLocation::Tool, 20,
+        return host.addPanel({"demo", QT_TRANSLATE_NOOP("Panels", "Algorithm demo"), "pulse", akrion::sdk::PanelLocation::Tool, 20,
                               QUrl::fromLocalFile(host.packagePath() + "/Panel.qml"), panel.get(),
-                              "running", "运行中", "未运行"});
+                              "running", QT_TRANSLATE_NOOP("Panels", "Running"), QT_TRANSLATE_NOOP("Panels", "Idle")});
     }
     return true;
 }

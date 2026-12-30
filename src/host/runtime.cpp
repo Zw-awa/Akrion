@@ -131,7 +131,7 @@ class Context final : public sdk::Host {
     void onEvent(sdk::EventSink f) override { r.m_events.push_back({id, std::move(f)}); }
     bool beginStream(const QString &decoder, const QJsonObject &config, QString *error) override {
         if (!r.m_streamOwner.isEmpty()) {
-            *error = "Another stream is already active";
+            *error = QT_TRANSLATE_NOOP("Status", "Another stream is already active");
             return false;
         }
         if (!decoder.isEmpty()) {
@@ -259,7 +259,7 @@ bool Runtime::readManifest(const QString &path, QJsonObject *o, QString *error) 
     if (entry.isEmpty() || QFileInfo(entry).fileName() != entry || entry.contains('\\') ||
         entry == "." || entry == ".." || !QFileInfo::exists(path + "/" + entry) ||
         QFileInfo(path + "/" + entry).isSymLink()) {
-        *error = "Invalid plugin entry";
+        *error = QT_TRANSLATE_NOOP("Status", "Invalid plugin entry");
         return false;
     }
     if (!o->value("requires").isArray()) {
@@ -269,7 +269,7 @@ bool Runtime::readManifest(const QString &path, QJsonObject *o, QString *error) 
     QSet<QString> seen;
     for (auto d : o->value("requires").toArray()) {
         if (!d.isString() || !id.match(d.toString()).hasMatch() || seen.contains(d.toString())) {
-            *error = "Invalid dependency list";
+            *error = QT_TRANSLATE_NOOP("Status", "Invalid dependency list");
             return false;
         }
         seen.insert(d.toString());
@@ -278,7 +278,7 @@ bool Runtime::readManifest(const QString &path, QJsonObject *o, QString *error) 
     QPluginLoader probe(path + "/" + entry);
     if (probe.metaData().value("IID").toString() != QStringLiteral(AKRION_PLUGIN_IID) ||
         probe.metaData().value("MetaData").toObject().value("id") != o->value("id")) {
-        *error = "Plugin binary identity mismatch";
+        *error = QT_TRANSLATE_NOOP("Status", "Plugin binary identity mismatch");
         return false;
     }
     return true;
@@ -290,11 +290,11 @@ bool Runtime::saveState() {
     if (!m_initializing) {
         if (!lock.tryLock(1000)) {
             m_state = m_savedState;
-            return fail("Plugin configuration is busy");
+            return fail(QT_TRANSLATE_NOOP("Status", "Plugin configuration is busy"));
         }
         if (!readJson(m_root + "/state.json", &disk, &error) || disk != m_savedState) {
             m_state = m_savedState;
-            return fail("Configuration changed in another process; restart before editing again");
+            return fail(QT_TRANSLATE_NOOP("Status", "Configuration changed in another process; restart before editing again"));
         }
     }
     if (!writeJson(m_root + "/state.json", m_state, &error)) {
@@ -313,7 +313,7 @@ bool Runtime::copyPackage(const QString &source, QString *destination, QString *
     const QString dest = m_root + "/packages/" + manifest.value("id").toString() + "-" +
                          QUuid::createUuid().toString(QUuid::WithoutBraces);
     if (!QDir().mkpath(dest)) {
-        *error = "Cannot create plugin package directory";
+        *error = QT_TRANSLATE_NOOP("Status", "Cannot create plugin package directory");
         return false;
     }
     QDirIterator it(source, QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden,
@@ -326,7 +326,7 @@ bool Runtime::copyPackage(const QString &source, QString *destination, QString *
         QString rel = QDir(source).relativeFilePath(from);
         if (info.isSymLink() || ++count > 10000 ||
             (total += info.isFile() ? info.size() : 0) > 512LL * 1024 * 1024) {
-            *error = "Unsafe or oversized plugin package";
+            *error = QT_TRANSLATE_NOOP("Status", "Unsafe or oversized plugin package");
             QDir(dest).removeRecursively();
             return false;
         }
@@ -334,7 +334,7 @@ bool Runtime::copyPackage(const QString &source, QString *destination, QString *
                                : (QDir().mkpath(QFileInfo(dest + "/" + rel).path()) &&
                                   QFile::copy(from, dest + "/" + rel));
         if (!ok) {
-            *error = "Cannot copy plugin package";
+            *error = QT_TRANSLATE_NOOP("Status", "Cannot copy plugin package");
             QDir(dest).removeRecursively();
             return false;
         }
@@ -365,7 +365,7 @@ bool Runtime::validateGraph(const QJsonObject &desired, QString *error) const {
         if (!readManifest(state.value("path").toString(), &manifest, error))
             return false;
         if (manifest.value("id").toString() != id) {
-            *error = "Plugin identity mismatch";
+            *error = QT_TRANSLATE_NOOP("Status", "Plugin identity mismatch");
             return false;
         }
         visiting << id;
@@ -386,7 +386,7 @@ bool Runtime::initialize(bool safe) {
     QString error;
     QLockFile lock(m_root + "/state.lock");
     if (!lock.tryLock(1000))
-        return fail("Plugin configuration is busy");
+        return fail(QT_TRANSLATE_NOOP("Status", "Plugin configuration is busy"));
     m_initializing = true;
     struct InitializationGuard {
         bool &flag;
@@ -396,7 +396,7 @@ bool Runtime::initialize(bool safe) {
         if (!readJson(m_root + "/state.json", &m_state, &error))
             return fail("Configuration unreadable; retained without overwrite: " + error);
         if (m_state.value("schema").toInt() != 1 || !m_state.value("plugins").isObject())
-            return fail("Unsupported plugin state");
+            return fail(QT_TRANSLATE_NOOP("Status", "Unsupported plugin state"));
     } else {
         m_state = {{"schema", 1}, {"plugins", QJsonObject{}}};
         auto desired = m_state.value("plugins").toObject();
@@ -427,7 +427,7 @@ bool Runtime::initialize(bool safe) {
         if (!readManifest(e->path, &e->manifest, &error))
             e->error = error;
         else if (e->manifest.value("id").toString() != it.key())
-            e->error = "State identity mismatch";
+            e->error = QT_TRANSLATE_NOOP("Status", "State identity mismatch");
         m_entries.emplace(it.key(), std::move(e));
     }
     if (!safe)
@@ -476,11 +476,11 @@ bool Runtime::activate(const QString &id, QStringList &stack) {
     } catch (const std::exception &ex) {
         e.error = QString::fromUtf8(ex.what());
     } catch (...) {
-        e.error = "Plugin threw during startup";
+        e.error = QT_TRANSLATE_NOOP("Status", "Plugin threw during startup");
     }
     if (!e.active) {
         if (e.error.isEmpty())
-            e.error = "Plugin startup failed";
+            e.error = QT_TRANSLATE_NOOP("Status", "Plugin startup failed");
         try {
             e.plugin->stop();
         } catch (...) {
@@ -626,7 +626,7 @@ bool Runtime::install(const QString &directory) {
     m_state.insert("plugins", desired);
     if (!saveState())
         return false;
-    m_message = "Installed; restart to apply";
+    m_message = QT_TRANSLATE_NOOP("Status", "Installed; restart to apply");
     emit changed();
     return true;
 }
@@ -649,7 +649,7 @@ bool Runtime::setEnabled(const QString &id, bool enabled, bool cascade) {
     m_state.insert("plugins", desired);
     if (!saveState())
         return false;
-    m_message = "Restart to apply";
+    m_message = QT_TRANSLATE_NOOP("Status", "Restart to apply");
     emit changed();
     return true;
 }
@@ -671,7 +671,7 @@ bool Runtime::uninstall(const QString &id, bool cascade) {
     // still be using them. They are no longer discoverable after restart.
     if (!saveState())
         return false;
-    m_message = "Removed from next startup; data and settings retained";
+    m_message = QT_TRANSLATE_NOOP("Status", "Removed from next startup; data and settings retained");
     emit changed();
     return true;
 }
@@ -696,7 +696,7 @@ bool Runtime::restoreDefaults() {
     m_state.insert("plugins", desired);
     if (!saveState())
         return false;
-    m_message = "Default plugins restored; restart to apply";
+    m_message = QT_TRANSLATE_NOOP("Status", "Default plugins restored; restart to apply");
     emit changed();
     return true;
 }

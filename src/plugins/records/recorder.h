@@ -8,6 +8,7 @@
 class Recorder final : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool recording READ recording NOTIFY changed)
+    Q_PROPERTY(QString messageArgument READ messageArgument NOTIFY changed)
     Q_PROPERTY(QString message READ message NOTIFY changed)
     Q_PROPERTY(QVariantList history READ history NOTIFY changed)
   public:
@@ -15,6 +16,7 @@ class Recorder final : public QObject {
     ~Recorder() override;
     bool recording() const { return writer && writer->isActive(); }
     QString message() const { return status; }
+    QString messageArgument() const { return messageId; }
     QVariantList history() const;
     bool startCapture(const akrion::core::RunConfig &, const QString &root, const QString &source,
                       QString *error);
@@ -34,7 +36,7 @@ class Recorder final : public QObject {
     std::unique_ptr<akrion::core::RunWriter> writer;
     std::unique_ptr<akrion::core::RunStatistics> stats;
     std::unique_ptr<akrion::core::FrameValidator> validator;
-    QString status, lastRunId;
+    QString status, lastRunId, messageId;
     QJsonObject lastSummary;
     bool failed = false;
     bool streamActive = false;

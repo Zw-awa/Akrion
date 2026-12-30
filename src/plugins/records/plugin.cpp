@@ -8,8 +8,8 @@ bool RecordsPlugin::start(akrion::sdk::Host &host, QString *) {
             }))
             return false;
     if (host.gui())
-        return host.addPanel({"recording", "记录与回放", "record", akrion::sdk::PanelLocation::Tool,
+        return host.addPanel({"recording", QT_TRANSLATE_NOOP("Panels", "Record and replay"), "record", akrion::sdk::PanelLocation::Tool,
                               30, QUrl::fromLocalFile(host.packagePath() + "/Panel.qml"),
-                              recorder.get(), "recording", "录制中", "就绪"});
+                              recorder.get(), "recording", QT_TRANSLATE_NOOP("Panels", "REC"), QT_TRANSLATE_NOOP("Panels", "Ready")});
     return true;
 }

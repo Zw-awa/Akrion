@@ -1,3 +1,4 @@
+pragma Translator: "HelloPanel"
 import QtQuick
 import QtQuick.Controls as C
 import QtQuick.Layouts
@@ -23,12 +24,12 @@ Item {
             Layout.alignment: Qt.AlignHCenter
         }
         U.Label {
-            text: "独立插件，也能拥有完整的工作台。"
+            text: qsTr("An independent plugin in the workbench")
             color: U.Theme.muted
             Layout.alignment: Qt.AlignHCenter
         }
         U.Label {
-            text: "此面板使用公开 SDK 与 Akrion.Ui 主题。"
+            text: qsTr("This panel uses the public SDK and Akrion.Ui theme.")
             color: U.Theme.muted
             Layout.alignment: Qt.AlignHCenter
         }

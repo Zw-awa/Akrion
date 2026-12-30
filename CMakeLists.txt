@@ -4,7 +4,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC OFF)
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 SerialPort)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 SerialPort LinguistTools)
 option(QT_AGENT_SAFE_BUILD "Use explicit Qt code generation" ON)
 set(AKRION_PLATFORM "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
 set(AKRION_BUILD_ID "qt${Qt6_VERSION}-${CMAKE_CXX_COMPILER_ID}${CMAKE_CXX_COMPILER_VERSION}-${CMAKE_SIZEOF_VOID_P}-${CMAKE_BUILD_TYPE}")
@@ -32,6 +32,18 @@ if(WIN32)
     target_link_libraries(akrion-window-frame PRIVATE dwmapi user32)
 endif()
 target_link_libraries(akrion-gui PRIVATE akrion-appearance akrion-window-frame)
+set(translation_source "${CMAKE_CURRENT_SOURCE_DIR}/i18n/qml_zh_CN.ts")
+set(translation_catalog "${CMAKE_CURRENT_BINARY_DIR}/qml_zh_CN.qm")
+add_custom_target(update-translations
+    COMMAND Qt6::lupdate qml src examples/plugins/hello -extensions qml,cpp,h
+            -source-language en -target-language zh_CN -no-obsolete -locations none
+            -ts "${translation_source}"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" VERBATIM)
+add_custom_command(OUTPUT "${translation_catalog}"
+    COMMAND Qt6::lrelease "${translation_source}" -nounfinished -qm "${translation_catalog}"
+    DEPENDS "${translation_source}" VERBATIM)
+qt_add_resources(akrion-appearance translations PREFIX "/qml/qml/i18n"
+    BASE "${CMAKE_CURRENT_BINARY_DIR}" FILES "${translation_catalog}")
 qt_add_resources(akrion-gui shell PREFIX "/qml" FILES qml/Shell.qml)
 file(GLOB ui_qml CONFIGURE_DEPENDS "qml/Akrion/Ui/*")
 qt_add_resources(akrion-gui ui PREFIX "/qt/qml" BASE qml FILES ${ui_qml})

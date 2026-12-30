@@ -24,7 +24,7 @@ class SourcePanel : public QObject {
         auto config = QJsonObject::fromVariantMap(values);
         source = host.createSource(sourceId);
         if (!source) {
-            status = "Source unavailable";
+            status = QT_TRANSLATE_NOOP("Status", "Source unavailable");
             emit changed();
             return false;
         }
@@ -43,7 +43,7 @@ class SourcePanel : public QObject {
             return false;
         }
         timer.start();
-        status = "Running";
+        status = QT_TRANSLATE_NOOP("Status", "Running");
         emit changed();
         return true;
     }
@@ -53,7 +53,7 @@ class SourcePanel : public QObject {
             source->close();
             source.reset();
             host.endStream();
-            status = "Stopped";
+            status = QT_TRANSLATE_NOOP("Status", "Stopped");
             emit changed();
         }
     }
