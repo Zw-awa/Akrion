@@ -4,17 +4,19 @@ User-visible changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1
 
 ## [Unreleased]
 
+## [0.3.0-rc.1] - 2026-12-12
+
 ### Added
 
 - Switch between English, Simplified Chinese and the system language in **Settings → Language**. The workbench remembers the selection across restarts and preserves active recordings.
 - Choose the Windows setup language before installation. The installer preselects the system language and remembers the choice for uninstall.
-
 - Connect a serial device or start a demo, inspect live waveforms, then record and replay the session.
-- Windows x64 downloads include a per-user installer with a Start menu shortcut and a portable ZIP. Both include the workbench and the `akrion.exe` CLI.
+- Windows x64 downloads include a per-user installer, a machine-wide MSI and a portable ZIP. All three include the workbench and the `akrion.exe` CLI.
+- Linux x86-64 downloads include an AppImage, portable tarball, DEB and RPM.
 - Install, disable or remove local plugins from the workbench or CLI. Use `--safe` to open the host for recovery. Changes take effect after a restart.
 - Choose a light, dark or system theme and keep sidebar sizes and panel selections between launches.
 
 ### Changed
 
-- Native plugins now require API 2. Rebuild third-party plugins with the matching Qt and compiler kit. To upgrade the official plugins, choose **Plugins → Restore defaults** and restart. Existing run directories and `.akrion` archives remain readable.
+- Native plugins now require API 2. Rebuild third-party plugins with the matching Qt and compiler kit. Installed bundled plugins update on startup. Disabled plugins stay disabled, and removed plugins stay removed. Existing run directories and `.akrion` archives remain readable.
 - `akrion doctor --json` reports the application version alongside the build ID and plugin status.

@@ -1,6 +1,7 @@
 import unittest
 
-from tools.package_windows import release_notes
+from tools.release import release_notes
+from tools.msi import product_version
 
 
 class ReleaseNotesTest(unittest.TestCase):
@@ -30,3 +31,10 @@ class ReleaseNotesTest(unittest.TestCase):
         for tag in ['v0.3.1', 'v0.3.0-rc.0', 'v0.3.0-beta', 'v0.3.0+build', '0.3.0']:
             with self.subTest(tag=tag), self.assertRaises(ValueError):
                 release_notes(f'## [{tag[1:]}] - 2026-01-01\n- Entry', '0.3.0', tag)
+
+    def test_windows_installer_orders_prereleases_before_stable(self):
+        tags = ['', 'v0.3.0-alpha.1', 'v0.3.0-beta.1', 'v0.3.0-rc.1', 'v0.3.0-rc.2', 'v0.3.0']
+        versions = [product_version('0.3.0', tag) for tag in tags]
+        versions.append(product_version('0.3.1', 'v0.3.1-alpha.1'))
+        numeric = [tuple(map(int, version.split('.'))) for version in versions]
+        self.assertEqual(numeric, sorted(set(numeric)))
