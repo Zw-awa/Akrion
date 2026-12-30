@@ -8,14 +8,22 @@ Akrion is a desktop workbench for embedded development. Connect a board over ser
 
 ## Download and install
 
-Find versioned downloads in [GitHub Releases](https://github.com/Zw-awa/Akrion/releases). For a development build, open a successful [Windows run](https://github.com/Zw-awa/Akrion/actions/workflows/windows.yml), download `windows-x64` under **Artifacts**, and extract it. GitHub requires sign-in for Actions downloads.
+Find versioned downloads in [GitHub Releases](https://github.com/Zw-awa/Akrion/releases). For a development build, open a successful [desktop build](https://github.com/Zw-awa/Akrion/actions/workflows/windows.yml), download `windows-x64` or `linux-x64` under **Artifacts**, and extract it. GitHub requires sign-in for Actions downloads.
 
 | Windows x64 download | How to use it |
 | --- | --- |
 | `Akrion-…-windows-x64-setup.exe` | Choose English or Simplified Chinese in the installer, then open **Akrion** from Start. It installs for your account under `%LOCALAPPDATA%\Programs\Akrion`. |
+| `Akrion-…-windows-x64.msi` | Install for all users in `Program Files`. Administrators can deploy with `msiexec /i Akrion-v0.3.0-rc.1-windows-x64.msi /qn`. |
 | `Akrion-…-windows-x64.zip` | Extract the entire ZIP and launch `akrion-gui.exe`. Keep the `bundled` and `qml` folders alongside the executables. |
 
-Both downloads include the Qt runtime, the command-line tool and five plugins for serial input, NDJSON decoding, waveforms, recording and algorithm demos.
+| Linux x86-64 download | How to use it |
+| --- | --- |
+| `.AppImage` | Run `chmod +x Akrion-*.AppImage` and launch `./Akrion-*.AppImage`. Add `--cli doctor --json` to check the installation. |
+| `.tar.gz` | Extract the archive and launch `./akrion-gui` from the extracted directory. |
+| `.deb` | Run `sudo apt install ./Akrion-*.deb` on Ubuntu 24.04. |
+| `.rpm` | Run `sudo dnf install ./Akrion-*.rpm` on an RPM desktop with compatible system libraries. |
+
+All downloads include the Qt runtime, the command-line tool and five plugins for serial input, NDJSON decoding, waveforms, recording and algorithm demos.
 
 ## Get started
 
@@ -55,7 +63,7 @@ Run these commands in PowerShell from the folder containing `akrion.exe`. They c
 
 ## Platform support
 
-Windows x64 builds use Qt 6.9.3 and MinGW 13.1. The desktop workbench and CLI share plugin settings and recording storage.
+CI builds and tests Qt 6.9.3 on Windows x64 with MinGW 13.1 and Ubuntu 24.04 x86-64 with GCC. Linux packages target glibc 2.39 or newer. The desktop workbench and CLI share plugin settings and recording storage.
 
 <details>
 <summary>Build from source on Windows</summary>
@@ -76,9 +84,9 @@ Install Ninja, CMake 3.24+, Qt 6.5+ with Qt Quick, Quick Controls, SerialPort an
 
 Windows stores recordings in the roaming application data folder and plugin settings in local application data. Set `AKRION_STORE` and `AKRION_HOME` respectively to choose separate directories.
 
-**How do I refresh built-in tools that still show the previous language after an upgrade?**
+**What happens to plugins during an upgrade?**
 
-Select **Plugins → Restore defaults**, then restart Akrion. For startup problems, run `.\akrion-gui.exe --safe` to open plugin management.
+Akrion refreshes installed bundled plugins on startup and keeps your settings, disabled tools and removals. Manually installed plugins stay separate. To recover missing tools, select **Plugins → Restore defaults**, then restart Akrion. For startup problems, run `.\akrion-gui.exe --safe` to open plugin management.
 
 **How do I install a plugin?**
 

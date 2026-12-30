@@ -473,6 +473,8 @@ bool Runtime::initialize(bool safe) {
     }
     if (m_state != m_savedState && !saveState())
         return false;
+    if (existing && !staged.isEmpty())
+        QFile::remove(m_root + "/bundle-attempt.json");
     m_pending = false;
     emit panelsChanged();
     emit changed();
@@ -717,7 +719,10 @@ bool Runtime::uninstall(const QString &id, bool cascade) {
 bool Runtime::syncBundles(bool refresh, QStringList *staged) {
     auto desired = m_state.value("plugins").toObject();
     QString error;
-    QStringList changedIds;
+    QJsonObject previousAttempt, replacements;
+    const auto journal = m_root + "/bundle-attempt.json";
+    if (refresh && QFileInfo::exists(journal) && !readJson(journal, &previousAttempt, &error))
+        return fail(error);
     auto abort = [&](const QString &reason) {
         for (const auto &path : *staged)
             QDir(path).removeRecursively();
@@ -751,8 +756,18 @@ bool Runtime::syncBundles(bool refresh, QStringList *staged) {
             if (item.value("digest") == digest && QFileInfo::exists(path + "/plugin.json"))
                 continue;
         }
+        replacements.insert(id, digest);
+    }
+    if (replacements.isEmpty())
+        return true;
+    if (refresh && replacements == previousAttempt)
+        return fail("Skipped a previously interrupted plugin upgrade");
+    const auto changedIds = replacements.keys();
+    for (const auto &id : changedIds) {
+        auto item = desired.value(id).toObject();
+        const auto digest = replacements.value(id).toString();
         QString path;
-        if (!copyPackage(source, &path, &error))
+        if (!copyPackage(bundles.filePath(id), &path, &error))
             return abort(error);
         staged->append(path);
         if (packageDigest(path) != digest)
@@ -763,9 +778,12 @@ bool Runtime::syncBundles(bool refresh, QStringList *staged) {
         if (!refresh)
             item.insert("enabled", true);
         desired.insert(id, item);
-        changedIds << id;
     }
-    if (!changedIds.isEmpty() && !validateGraph(desired, &error, changedIds))
+    if (!validateGraph(desired, &error, changedIds))
+        return abort(error);
+    // Write before loading native code. An interrupted process leaves the previous
+    // profile intact and the next startup skips the same candidate payloads.
+    if (refresh && !writeJson(journal, replacements, &error))
         return abort(error);
     m_state.insert("plugins", desired);
     return true;
@@ -779,6 +797,7 @@ bool Runtime::restoreDefaults() {
             QDir(path).removeRecursively();
         return false;
     }
+    QFile::remove(m_root + "/bundle-attempt.json");
     m_message = QT_TRANSLATE_NOOP("Status", "Default plugins restored; restart to apply");
     emit changed();
     return true;

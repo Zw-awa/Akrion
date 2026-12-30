@@ -52,7 +52,7 @@ def native_packages(temp, payload, version, tag, name):
     icons = tree / 'usr/share/icons/hicolor/scalable/apps'
     icons.mkdir(parents=True)
     shutil.copy(ROOT / 'tools/akrion.svg', icons)
-    suffix = tag.partition('-')[2] if tag else 'dev'
+    suffix = tag.partition('-')[2] if tag else '~dev'
     package_version = version + ('~' + suffix if suffix else '')
     deb = temp / (name + '.deb')
     control = tree / 'DEBIAN'

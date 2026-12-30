@@ -125,6 +125,24 @@ class Plugins(unittest.TestCase):
         self.installed()
         self.assertEqual(json.loads(state_file.read_text())['plugins'], after)
 
+    def test_failed_native_upgrade_restarts_with_previous_payload(self):
+        bundles = self.root / 'updates'
+        fixture = bundles / 'test.fixture'
+        shutil.copytree(BUILD / 'fixtures/test.fixture', fixture)
+        self.env['AKRION_BUNDLES'] = str(bundles)
+        self.assertTrue(self.installed()['test.fixture']['active'])
+        state = self.root / 'home' / 'state.json'
+        original = state.read_bytes()
+        self.change_manifest(fixture, version='1.0.1')
+        self.run_cli('plugins', 'list', code=3, env=dict(self.env, AKRION_TEST_FAIL='1'))
+        self.assertEqual(state.read_bytes(), original)
+        self.assertTrue(self.installed()['test.fixture']['active'])
+        self.assertEqual(state.read_bytes(), original)
+        self.change_manifest(fixture, version='1.0.2')
+        self.assertTrue(self.installed()['test.fixture']['active'])
+        self.assertNotEqual(state.read_bytes(), original)
+        self.assertFalse((state.parent / 'bundle-attempt.json').exists())
+
     def test_safe_mode_preserves_enabled_configuration(self):
         plugins=json.loads(self.run_cli('--safe','plugins','list'))
         self.assertTrue(all(p['enabled'] and not p['active'] for p in plugins))

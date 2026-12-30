@@ -1,6 +1,8 @@
+from pathlib import Path
+import tempfile
 import unittest
 
-from tools.release import release_notes
+from tools.release import release_info, release_notes
 from tools.msi import product_version
 
 
@@ -38,3 +40,11 @@ class ReleaseNotesTest(unittest.TestCase):
         versions.append(product_version('0.3.1', 'v0.3.1-alpha.1'))
         numeric = [tuple(map(int, version.split('.'))) for version in versions]
         self.assertEqual(numeric, sorted(set(numeric)))
+
+    def test_tag_must_match_compiled_candidate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp)
+            (build / 'release-version.txt').write_text('0.3.0-rc.1')
+            for tag in ['v0.3.0', 'v0.3.0-rc.2']:
+                with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, 'compiled version'):
+                    release_info(build, tag)

@@ -8,14 +8,22 @@ Akrion 是一款嵌入式开发工作台。通过串口连接开发板，在同�
 
 ## 下载安装
 
-版本发布包见 [GitHub Releases](https://github.com/Zw-awa/Akrion/releases)。体验开发版时，登录 GitHub，打开一次成功的 [Windows 构建](https://github.com/Zw-awa/Akrion/actions/workflows/windows.yml)，在 **Artifacts** 下下载 `windows-x64` 并解压。
+版本发布包见 [GitHub Releases](https://github.com/Zw-awa/Akrion/releases)。体验开发版时，登录 GitHub，打开一次成功的 [桌面构建](https://github.com/Zw-awa/Akrion/actions/workflows/windows.yml)，在 **Artifacts** 下下载 `windows-x64` 或 `linux-x64` 并解压。
 
 | Windows x64 下载文件 | 使用方式 |
 | --- | --- |
 | `Akrion-…-windows-x64-setup.exe` | 双击运行，选择简体中文或英语完成安装，通过开始菜单打开 **Akrion**。默认安装到当前用户的 `%LOCALAPPDATA%\Programs\Akrion`。 |
+| `Akrion-…-windows-x64.msi` | 为所有用户安装到 `Program Files`。管理员可使用 `msiexec /i Akrion-v0.3.0-rc.1-windows-x64.msi /qn` 静默部署。 |
 | `Akrion-…-windows-x64.zip` | 完整解压，双击 `akrion-gui.exe`。请将 `bundled`、`qml` 等目录与程序放在一起。 |
 
-两个版本都包含 Qt 运行库、命令行工具，以及串口采集、NDJSON 解码、波形、记录与回放、算法演示五个插件。
+| Linux x86-64 下载文件 | 使用方式 |
+| --- | --- |
+| `.AppImage` | 执行 `chmod +x Akrion-*.AppImage`，再运行 `./Akrion-*.AppImage`。添加 `--cli doctor --json` 可检查安装状态。 |
+| `.tar.gz` | 解压后进入程序目录，运行 `./akrion-gui`。 |
+| `.deb` | 在 Ubuntu 24.04 上运行 `sudo apt install ./Akrion-*.deb`。 |
+| `.rpm` | 在系统库兼容的 RPM 桌面环境中运行 `sudo dnf install ./Akrion-*.rpm`。 |
+
+所有版本都包含 Qt 运行库、命令行工具，以及串口采集、NDJSON 解码、波形、记录与回放、算法演示五个插件。
 
 ## 快速开始
 
@@ -55,7 +63,7 @@ Akrion 是一款嵌入式开发工作台。通过串口连接开发板，在同�
 
 ## 平台支持
 
-Windows x64 构建使用 Qt 6.9.3 和 MinGW 13.1。桌面应用与命令行工具共享插件设置和实验记录。
+持续集成使用 Qt 6.9.3，在 Windows x64 上使用 MinGW 13.1，在 Ubuntu 24.04 x86-64 上使用 GCC。Linux 版本需要 glibc 2.39 或更新版本。桌面应用与命令行工具共享插件设置和实验记录。
 
 <details>
 <summary>在 Windows 上从源码构建</summary>
@@ -76,9 +84,9 @@ Windows x64 构建使用 Qt 6.9.3 和 MinGW 13.1。桌面应用与命令行工�
 
 Windows 默认将实验记录保存在用户的漫游应用数据目录，将插件和设置保存在本地应用数据目录。可分别通过环境变量 `AKRION_STORE` 和 `AKRION_HOME` 指定位置。
 
-**升级后，部分内置工具仍显示旧语言，如何更新？**
+**升级后，已安装的插件会怎样？**
 
-打开 **插件 → 恢复默认组合**，然后重启 Akrion。遇到启动问题时，可以运行 `.\akrion-gui.exe --safe` 进入插件管理界面。
+启动时，Akrion 会自动更新已安装的内置插件，保留插件设置和禁用状态。已卸载的工具继续保持卸载，手动安装的插件独立管理。如需恢复缺失的工具，请打开 **插件 → 恢复默认组合**，然后重启 Akrion。遇到启动问题时，可以运行 `.\akrion-gui.exe --safe` 进入插件管理界面。
 
 **如何安装插件？**
 
