@@ -72,6 +72,59 @@ class Plugins(unittest.TestCase):
         self.run_cli('plugins','restore')
         self.assertTrue(all(p['active'] for p in self.installed().values()))
 
+    def test_legacy_upgrade_preserves_profile_and_user_choices(self):
+        run = json.loads(self.run_cli('demo', '--duration', '0.05', '--json'))['data']['run_id']
+        self.run_cli('plugins', 'disable', 'akrion.serial')
+        self.run_cli('plugins', 'uninstall', 'akrion.waveform')
+        self.run_cli('plugins', 'install', self.package())
+        profile = self.root / 'home'
+        state_file = profile / 'state.json'
+        state = json.loads(state_file.read_text())
+        for item in state['plugins'].values():
+            item.pop('origin', None)
+            item.pop('digest', None)
+        state_file.write_text(json.dumps(state))
+        settings = profile / 'settings' / 'akrion.serial.json'
+        settings.parent.mkdir(exist_ok=True)
+        settings.write_text('{"baud":115200}')
+        old = state['plugins']['akrion.records']['path']
+        self.change_manifest(Path(old), version='0.2.0', api=1)
+        self.run_cli('--safe', 'plugins', 'list')
+        self.assertEqual(json.loads(state_file.read_text()), state)
+        current = self.installed()
+        upgraded = json.loads(state_file.read_text())['plugins']
+        self.assertNotEqual(upgraded['akrion.records']['path'], old)
+        self.assertTrue(current['akrion.records']['active'])
+        self.assertFalse(current['akrion.serial']['enabled'])
+        self.assertNotIn('akrion.waveform', current)
+        self.assertEqual(upgraded['test.fixture'], state['plugins']['test.fixture'])
+        self.assertEqual(settings.read_text(), '{"baud":115200}')
+        self.run_cli('validate', run)
+        self.assertEqual(json.loads(state_file.read_text())['plugins'], upgraded)
+
+    def test_bundle_refresh_is_atomic_and_skips_manual_replacements(self):
+        self.run_cli('plugins', 'uninstall', 'akrion.serial')
+        self.run_cli('plugins', 'install', self.package('akrion.serial'))
+        state_file = self.root / 'home' / 'state.json'
+        before = json.loads(state_file.read_text())
+        bundles = self.root / 'updates'
+        shutil.copytree(BUILD / 'bundled', bundles)
+        self.env['AKRION_BUNDLES'] = str(bundles)
+        self.change_manifest(bundles / 'akrion.serial', version='1.0.0')
+        panel = bundles / 'akrion.algorithms' / 'Panel.qml'
+        panel.write_bytes(panel.read_bytes() + b'\n// new build\n')
+        self.change_manifest(bundles / 'akrion.records', requires=['missing.plugin'])
+        self.assertTrue(self.installed()['akrion.records']['active'])
+        self.assertEqual(json.loads(state_file.read_text()), before)
+        self.change_manifest(bundles / 'akrion.records', requires=[], version='1.0.0')
+        self.installed()
+        after = json.loads(state_file.read_text())['plugins']
+        self.assertEqual(after['akrion.serial'], before['plugins']['akrion.serial'])
+        self.assertEqual((Path(after['akrion.algorithms']['path']) / 'Panel.qml').read_bytes(), panel.read_bytes())
+        self.change_manifest(bundles / 'akrion.records', version='0.2.0')
+        self.installed()
+        self.assertEqual(json.loads(state_file.read_text())['plugins'], after)
+
     def test_safe_mode_preserves_enabled_configuration(self):
         plugins=json.loads(self.run_cli('--safe','plugins','list'))
         self.assertTrue(all(p['enabled'] and not p['active'] for p in plugins))
@@ -171,13 +224,12 @@ class Plugins(unittest.TestCase):
         self.assertEqual(state.read_text(),'{invalid')
 
     def test_gui_default_empty_independent_and_restored(self):
-        env=dict(self.env, QT_QPA_PLATFORM='offscreen',QT_QUICK_BACKEND='software',
-                 QT_QPA_FONTDIR='C:/Windows/Fonts')
+        env=dict(self.env, QT_QPA_PLATFORM='offscreen',QT_QUICK_BACKEND='software')
         screenshots=BUILD/'acceptance'
         screenshots.mkdir(exist_ok=True)
         def smoke(name):
             env['AKRION_SCREENSHOT']=str(screenshots/(name+'.png'))
-            result=subprocess.run([str(BUILD/'akrion-gui.exe'),'--smoke-test'],env=env,
+            result=subprocess.run([str(BUILD / ('akrion-gui' + EXE.suffix)),'--smoke-test'],env=env,
                                   capture_output=True,text=True,encoding='utf-8',timeout=30)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             self.assertTrue((screenshots/(name+'.png')).exists())

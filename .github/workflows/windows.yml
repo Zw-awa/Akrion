@@ -1,4 +1,4 @@
-name: Windows CI and release
+name: Desktop CI and release
 
 on:
   pull_request:
@@ -78,10 +78,35 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  linux:
+    name: Linux x64 / Qt 6.9.3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      QT_ROOT: ${{ github.workspace }}/build/Qt/6.9.3/gcc_64
+      QT_QPA_PLATFORM: offscreen
+      QT_QUICK_BACKEND: software
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Qt and packaging tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ninja-build libgl1-mesa-dev libxkbcommon-dev libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-xkb1 libxkbcommon-x11-0 rpm cpio squashfs-tools
+          python3 -m venv build/venv
+          build/venv/bin/pip install aqtinstall==3.3.0
+          build/venv/bin/aqt install-qt linux desktop 6.9.3 linux_gcc_64 -m qtserialport -O build/Qt
+      - name: Compile and run the native integration suite
+        run: |
+          cmake -S . -B build/linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_ROOT"
+          cmake --build build/linux --parallel 4
+          ctest --test-dir build/linux --output-on-failure
+
   draft:
     name: Draft GitHub Release
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: windows
+    needs: [windows, linux]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

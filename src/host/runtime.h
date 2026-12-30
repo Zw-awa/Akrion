@@ -56,7 +56,8 @@ class Runtime final : public QObject {
     };
     bool readManifest(const QString &, QJsonObject *, QString *) const;
     bool saveState();
-    bool validateGraph(const QJsonObject &, QString *) const;
+    bool validateGraph(const QJsonObject &, QString *, const QStringList &roots = {}) const;
+    bool syncBundles(bool refresh, QStringList *staged);
     bool activate(const QString &, QStringList &);
     void clearOwner(const QString &);
     bool fail(const QString &);

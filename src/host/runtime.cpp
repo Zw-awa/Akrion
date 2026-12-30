@@ -1,5 +1,7 @@
 #include "runtime.h"
 #include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QVersionNumber>
 #include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
@@ -48,6 +50,40 @@ QStringList strings(const QJsonArray &a) {
     for (auto v : a)
         out << v.toString();
     return out;
+}
+// Include QML and binary changes between builds with the same numeric version.
+QString packageDigest(const QString &path) {
+    QDirIterator files(path, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+    QStringList names;
+    while (files.hasNext())
+        names.append(QDir(path).relativeFilePath(files.next()));
+    names.sort();
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    for (const auto &name : names) {
+        QFile file(path + "/" + name);
+        if (!file.open(QIODevice::ReadOnly))
+            return {};
+        hash.addData(name.toUtf8());
+        hash.addData(QByteArray(1, '\0'));
+        hash.addData(QByteArray::number(file.size()));
+        hash.addData(QByteArray(1, '\0'));
+        if (!hash.addData(&file))
+            return {};
+    }
+    return QString::fromLatin1(hash.result().toHex());
+}
+bool legacyBundle(const QString &root, const QString &path, const QJsonObject &old,
+                  const QJsonObject &bundle) {
+    const auto id = bundle.value("id").toString();
+    const QFileInfo dir(path);
+    const auto entry = old.value("entry").toString();
+    if (!id.startsWith("akrion.") || old.value("id") != id || old.value("name") != bundle.value("name") ||
+        entry != bundle.value("entry").toString() || dir.isSymLink() ||
+        dir.absolutePath() != QDir(root + "/packages").absolutePath() ||
+        !dir.fileName().startsWith(id + "-") || QUuid(dir.fileName().mid(id.size() + 1)).isNull())
+        return false;
+    const auto metadata = QPluginLoader(path + "/" + entry).metaData();
+    return metadata.value("MetaData").toObject().value("id") == id;
 }
 } // namespace
 class Context final : public sdk::Host {
@@ -346,7 +382,7 @@ bool Runtime::copyPackage(const QString &source, QString *destination, QString *
     *destination = dest;
     return true;
 }
-bool Runtime::validateGraph(const QJsonObject &desired, QString *error) const {
+bool Runtime::validateGraph(const QJsonObject &desired, QString *error, const QStringList &roots) const {
     QSet<QString> complete;
     QStringList visiting;
     std::function<bool(const QString &)> visit = [&](const QString &id) {
@@ -377,7 +413,8 @@ bool Runtime::validateGraph(const QJsonObject &desired, QString *error) const {
         return true;
     };
     for (auto it = desired.begin(); it != desired.end(); ++it)
-        if (it.value().toObject().value("enabled").toBool() && !visit(it.key()))
+        if ((roots.isEmpty() || roots.contains(it.key())) &&
+            it.value().toObject().value("enabled").toBool() && !visit(it.key()))
             return false;
     return true;
 }
@@ -392,32 +429,23 @@ bool Runtime::initialize(bool safe) {
         bool &flag;
         ~InitializationGuard() { flag = false; }
     } guard{m_initializing};
-    if (QFileInfo::exists(m_root + "/state.json")) {
+    const bool existing = QFileInfo::exists(m_root + "/state.json");
+    if (existing) {
         if (!readJson(m_root + "/state.json", &m_state, &error))
             return fail("Configuration unreadable; retained without overwrite: " + error);
         if (m_state.value("schema").toInt() != 1 || !m_state.value("plugins").isObject())
             return fail(QT_TRANSLATE_NOOP("Status", "Unsupported plugin state"));
+        m_savedState = m_state;
     } else {
         m_state = {{"schema", 1}, {"plugins", QJsonObject{}}};
-        auto desired = m_state.value("plugins").toObject();
-        for (auto dir : QDir(m_defaults).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-            QJsonObject o;
-            QString destination;
-            if (!readManifest(m_defaults + "/" + dir, &o, &error))
-                return fail(error);
-            if (desired.contains(o.value("id").toString()))
-                return fail("Duplicate bundled plugin: " + o.value("id").toString());
-            if (!copyPackage(m_defaults + "/" + dir, &destination, &error))
-                return fail(error);
-            desired.insert(o.value("id").toString(),
-                           QJsonObject{{"path", destination}, {"enabled", true}});
-        }
-        m_state.insert("plugins", desired);
-        if (!saveState())
-            return false;
     }
-    m_pending = false;
-    m_savedState = m_state;
+    QStringList staged;
+    if ((!existing || !safe) && !syncBundles(existing, &staged)) {
+        if (!existing)
+            return false;
+        // Invalid updates leave the last committed profile usable.
+        m_state = m_savedState;
+    }
     const auto desired = m_state.value("plugins").toObject();
     for (auto it = desired.begin(); it != desired.end(); ++it) {
         auto e = std::make_unique<Entry>();
@@ -435,6 +463,17 @@ bool Runtime::initialize(bool safe) {
             QStringList stack;
             activate(id, stack);
         }
+    // Commit only after enabled replacements start. Native modules already loaded
+    // in this process stay mapped until exit, so recovery takes effect on restart.
+    for (const auto &[id, entry] : m_entries) {
+        if (existing && staged.contains(entry->path) && entry->enabled && !entry->active) {
+            m_state = m_savedState;
+            return fail("Plugin upgrade failed; previous configuration retained: " + id + ": " + entry->error);
+        }
+    }
+    if (m_state != m_savedState && !saveState())
+        return false;
+    m_pending = false;
     emit panelsChanged();
     emit changed();
     return true;
@@ -622,7 +661,7 @@ bool Runtime::install(const QString &directory) {
         return fail(error);
     if (!copyPackage(path, &destination, &error))
         return fail(error);
-    desired.insert(id, QJsonObject{{"path", destination}, {"enabled", true}});
+    desired.insert(id, QJsonObject{{"path", destination}, {"enabled", true}, {"origin", "manual"}});
     m_state.insert("plugins", desired);
     if (!saveState())
         return false;
@@ -675,27 +714,71 @@ bool Runtime::uninstall(const QString &id, bool cascade) {
     emit changed();
     return true;
 }
-bool Runtime::restoreDefaults() {
+bool Runtime::syncBundles(bool refresh, QStringList *staged) {
     auto desired = m_state.value("plugins").toObject();
     QString error;
-    QSet<QString> bundledIds;
-    for (auto dir : QDir(m_defaults).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        QJsonObject o;
+    QStringList changedIds;
+    auto abort = [&](const QString &reason) {
+        for (const auto &path : *staged)
+            QDir(path).removeRecursively();
+        staged->clear();
+        return fail(reason);
+    };
+    const QDir bundles(m_defaults);
+    for (const auto &id : bundles.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        auto item = desired.value(id).toObject();
+        const auto origin = item.value("origin").toString();
+        if (origin == "manual" || (refresh && !desired.contains(id)))
+            continue;
+        const auto source = bundles.filePath(id);
+        QJsonObject manifest;
+        if (!readManifest(source, &manifest, &error))
+            return abort(error);
+        if (manifest.value("id") != id)
+            return abort("Bundle directory and plugin ID differ: " + id);
+        const auto digest = packageDigest(source);
+        if (digest.isEmpty())
+            return abort("Cannot read bundled plugin: " + id);
+        if (refresh) {
+            const auto path = item.value("path").toString();
+            QJsonObject old;
+            readJson(path + "/plugin.json", &old, &error);
+            if (origin != "bundled" && (!origin.isEmpty() || !legacyBundle(m_root, path, old, manifest)))
+                continue;
+            if (QVersionNumber::fromString(old.value("version").toString()) >
+                QVersionNumber::fromString(manifest.value("version").toString()))
+                continue;
+            if (item.value("digest") == digest && QFileInfo::exists(path + "/plugin.json"))
+                continue;
+        }
         QString path;
-        if (!readManifest(m_defaults + "/" + dir, &o, &error))
-            return fail(error);
-        if (bundledIds.contains(o.value("id").toString()))
-            return fail("Duplicate bundled plugin: " + o.value("id").toString());
-        bundledIds.insert(o.value("id").toString());
-        if (!copyPackage(m_defaults + "/" + dir, &path, &error))
-            return fail(error);
-        desired.insert(o.value("id").toString(), QJsonObject{{"path", path}, {"enabled", true}});
+        if (!copyPackage(source, &path, &error))
+            return abort(error);
+        staged->append(path);
+        if (packageDigest(path) != digest)
+            return abort("Bundle changed during copy: " + id);
+        item.insert("path", path);
+        item.insert("origin", "bundled");
+        item.insert("digest", digest);
+        if (!refresh)
+            item.insert("enabled", true);
+        desired.insert(id, item);
+        changedIds << id;
     }
-    if (!validateGraph(desired, &error))
-        return fail(error);
+    if (!changedIds.isEmpty() && !validateGraph(desired, &error, changedIds))
+        return abort(error);
     m_state.insert("plugins", desired);
-    if (!saveState())
+    return true;
+}
+bool Runtime::restoreDefaults() {
+    QStringList staged;
+    if (!syncBundles(false, &staged))
         return false;
+    if (!saveState()) {
+        for (const auto &path : staged)
+            QDir(path).removeRecursively();
+        return false;
+    }
     m_message = QT_TRANSLATE_NOOP("Status", "Default plugins restored; restart to apply");
     emit changed();
     return true;
