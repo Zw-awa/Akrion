@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Akrion
+Exec=akrion-gui
+Icon=akrion
+Categories=Development;Electronics;
+Terminal=false

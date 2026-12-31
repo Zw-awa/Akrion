@@ -3,6 +3,9 @@ import QtQuick.Controls as C
 
 C.ComboBox {
     id: root
+    // Translate display labels separately so changing languages preserves the selected value.
+    property var labels: []
+    displayText: labels[currentIndex] ?? currentText
     implicitHeight: Theme.controlHeight
     implicitWidth: 140
     leftPadding: 10
@@ -36,7 +39,7 @@ C.ComboBox {
         height: 32
         highlighted: root.highlightedIndex === index
         contentItem: Label {
-            text: root.textRole ? model[root.textRole] : modelData
+            text: root.labels[index] ?? (root.textRole ? model[root.textRole] : modelData)
             elide: Text.ElideRight
             verticalAlignment: Text.AlignVCenter
         }

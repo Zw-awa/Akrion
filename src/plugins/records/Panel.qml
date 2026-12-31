@@ -1,3 +1,4 @@
+pragma Translator: "RecordsPanel"
 import QtQuick
 import QtQuick.Controls as C
 import QtQuick.Layouts
@@ -14,35 +15,35 @@ Item {
         anchors.margins: 16
         spacing: 10
         U.Label {
-            text: "保留这次发现"
+            text: qsTr("Record a session")
             font.pixelSize: 18
             font.bold: true
         }
         U.Label {
-            text: "记录完整数据，随后回放和分析。"
+            text: qsTr("Save the full signal for replay and analysis.")
             color: U.Theme.muted
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             Layout.bottomMargin: 14
         }
         U.Label {
-            text: "记录名称"
+            text: qsTr("Recording name")
         }
         U.TextField {
             id: name
-            placeholderText: "为这次记录命名"
+            placeholderText: qsTr("Name this recording")
             Layout.fillWidth: true
             enabled: !controller.recording
         }
         U.Button {
-            text: controller.recording ? "保存并停止" : "开始记录"
+            text: controller.recording ? qsTr("Save and stop") : qsTr("Start recording")
             glyph: "record"
             primary: !controller.recording
             Layout.fillWidth: true
             onClicked: controller.recording ? controller.stopRecording() : controller.startRecording(name.text)
         }
         U.Label {
-            text: controller.recording ? "● 正在录制" : "请先连接设备或启动演示"
+            text: controller.recording ? qsTr("● Recording") : qsTr("Connect a device or start a demo first")
             color: controller.recording ? U.Theme.error : U.Theme.muted
             wrapMode: Text.Wrap
             Layout.fillWidth: true
@@ -56,12 +57,12 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             U.Label {
-                text: "已有记录"
+                text: qsTr("Recordings")
                 font.bold: true
                 Layout.fillWidth: true
             }
             U.Button {
-                text: "刷新"
+                text: qsTr("Refresh")
                 flat: true
                 onClicked: controller.refresh()
             }
@@ -74,19 +75,24 @@ Item {
             Layout.fillWidth: true
         }
         U.Button {
-            text: "回放记录"
+            text: qsTr("Replay")
             glyph: "play"
             Layout.fillWidth: true
             enabled: history.count > 0 && !controller.recording
             onClicked: controller.replay(history.currentValue)
         }
         U.Label {
-            text: history.count ? "回放会替换当前波形视图。" : "还没有记录。"
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: history.count ? qsTr("Replay replaces the current waveform.") : qsTr("No recordings yet.")
             color: U.Theme.muted
             font.pixelSize: 11
         }
         U.Label {
-            text: controller.message
+            text: {
+                const message = qsTranslate("Status", controller.message);
+                return message.includes("%1") ? message.arg(controller.messageArgument) : message;
+            }
             visible: text.length > 0
             wrapMode: Text.Wrap
             Layout.fillWidth: true

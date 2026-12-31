@@ -1,3 +1,4 @@
+#include "host/cliresult.h"
 #include "plugin.h"
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -31,7 +32,7 @@ class SerialSource final : public sdk::Source {
                                                    {"software", QSerialPort::SoftwareControl}};
         if (baud <= 0 || bits < 5 || bits > 8 || !ps.contains(parity) || !ss.contains(stop) ||
             !fs.contains(flow)) {
-            *error = "Invalid serial settings";
+            *error = QT_TRANSLATE_NOOP("Status", "Invalid serial settings");
             return false;
         }
         port.setBaudRate(baud);
@@ -50,13 +51,13 @@ class SerialSource final : public sdk::Source {
         if (port.bytesAvailable() >= 1024 * 1024)
             return {sdk::ReadStatus::Error,
                     {},
-                    "overload: serial buffer reached 1 MiB; capture stopped"};
+                    QT_TRANSLATE_NOOP("Status", "overload: serial buffer reached 1 MiB; capture stopped")};
         if (port.bytesAvailable() == 0)
             port.waitForReadyRead(timeout);
         if (port.bytesAvailable() >= 1024 * 1024)
             return {sdk::ReadStatus::Error,
                     {},
-                    "overload: serial buffer reached 1 MiB; capture stopped"};
+                    QT_TRANSLATE_NOOP("Status", "overload: serial buffer reached 1 MiB; capture stopped")};
         if (port.error() != QSerialPort::NoError && port.error() != QSerialPort::TimeoutError)
             return {sdk::ReadStatus::Error, {}, port.errorString()};
         auto b = port.read(65536);
@@ -68,19 +69,21 @@ class SerialSource final : public sdk::Source {
 bool SerialPlugin::start(sdk::Host &host, QString *) {
     if (!host.addSource("akrion.serial", [] { return std::make_unique<SerialSource>(); }))
         return false;
-    if (!host.addCommand("ports", [](const QStringList &) {
+    if (!host.addCommand("ports", [](const QStringList &args) {
             QJsonArray a;
             for (auto &p : QSerialPortInfo::availablePorts())
                 a.append(QJsonObject{{"name", p.portName()}, {"description", p.description()}});
+            if (args.contains("--headless"))
+                return akrion::host::cliResult("ports", 0, a);
             QTextStream(stdout) << QJsonDocument(a).toJson();
             return 0;
         }))
         return false;
     if (host.gui()) {
         panel = std::make_unique<SourcePanel>(host, "akrion.serial");
-        return host.addPanel({"connection", "串口采集", "plug", akrion::sdk::PanelLocation::Tool,
+        return host.addPanel({"connection", QT_TRANSLATE_NOOP("Panels", "Serial capture"), "plug", akrion::sdk::PanelLocation::Tool,
                               10, QUrl::fromLocalFile(host.packagePath() + "/Panel.qml"),
-                              panel.get(), "running", "已连接", "未连接"});
+                              panel.get(), "running", QT_TRANSLATE_NOOP("Panels", "Online"), QT_TRANSLATE_NOOP("Panels", "Offline")});
     }
     return true;
 }

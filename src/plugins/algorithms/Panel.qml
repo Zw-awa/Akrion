@@ -1,3 +1,4 @@
+pragma Translator: "AlgorithmsPanel"
 import QtQuick
 import QtQuick.Controls as C
 import QtQuick.Layouts
@@ -14,48 +15,51 @@ Item {
         anchors.margins: 16
         spacing: 10
         U.Label {
-            text: "探索信号"
+            text: qsTr("Explore signals")
             font.pixelSize: 18
             font.bold: true
         }
         U.Label {
-            text: "无需设备，用可复现的信号试一试。"
+            text: qsTr("Try a repeatable signal without a device.")
             wrapMode: Text.Wrap
             Layout.fillWidth: true
             color: U.Theme.muted
             Layout.bottomMargin: 14
         }
         U.Label {
-            text: "输入信号"
+            text: qsTr("Input signal")
         }
         U.ComboBox {
             id: input
+            labels: [qsTr("Step"), qsTr("Sine"), qsTr("Sweep"), qsTr("Constant")]
             Layout.fillWidth: true
             model: ["step", "sine", "sweep", "constant"]
             enabled: !controller.running
         }
         U.Label {
-            text: "噪声"
+            text: qsTr("Noise")
             Layout.topMargin: 6
         }
         U.ComboBox {
             id: noise
+            labels: [qsTr("Gaussian"), qsTr("Uniform"), qsTr("None")]
             Layout.fillWidth: true
             model: ["gaussian", "uniform", "none"]
             enabled: !controller.running
         }
         U.Label {
-            text: "算法"
+            text: qsTr("Algorithm")
             Layout.topMargin: 6
         }
         U.ComboBox {
             id: algorithm
+            labels: [qsTr("Proportional control"), "PID", qsTr("Pass-through"), qsTr("Median filter"), qsTr("Disabled")]
             Layout.fillWidth: true
             model: ["p_control", "pid", "passthrough", "median_filter", "disabled"]
             enabled: !controller.running
         }
         U.Label {
-            text: "协议解析器"
+            text: qsTr("Decoder")
             Layout.topMargin: 6
         }
         U.ComboBox {
@@ -65,7 +69,8 @@ Item {
             enabled: !controller.running
         }
         U.Button {
-            text: controller.running ? "停止演示" : "开始演示"
+            objectName: "demoToggle"
+            text: controller.running ? qsTr("Stop demo") : qsTr("Start demo")
             glyph: "play"
             primary: !controller.running
             Layout.fillWidth: true
@@ -78,12 +83,12 @@ Item {
             }, decoder.currentText)
         }
         U.Label {
-            text: controller.running ? "● 演示运行中" : "○ 等待开始"
+            text: controller.running ? qsTr("● Demo running") : qsTr("○ Ready to start")
             color: controller.running ? U.Theme.success : U.Theme.muted
             Layout.topMargin: 8
         }
         U.Label {
-            text: controller.message
+            text: qsTranslate("Status", controller.message)
             visible: text.length > 0
             wrapMode: Text.Wrap
             Layout.fillWidth: true

@@ -1,3 +1,4 @@
+#include "host/cliresult.h"
 #include "plugin.h"
 #include "core/component_pipeline.h"
 #include <QElapsedTimer>
@@ -112,19 +113,21 @@ class DemoSource final : public sdk::Source {
 bool AlgorithmsPlugin::start(sdk::Host &host, QString *) {
     if (!host.addSource("akrion.demo", [] { return std::make_unique<DemoSource>(); }))
         return false;
-    if (!host.addCommand("components", [](const QStringList &) {
+    if (!host.addCommand("components", [](const QStringList &args) {
             QJsonArray a;
             for (auto d : core::ComponentRegistry::withBuiltins().all())
                 a.append(QJsonObject{{"id", d->id}, {"name", d->name}, {"version", d->version}});
+            if (args.contains("--headless"))
+                return akrion::host::cliResult("components", 0, a);
             QTextStream(stdout) << QJsonDocument(a).toJson();
             return 0;
         }))
         return false;
     if (host.gui()) {
         panel = std::make_unique<SourcePanel>(host, "akrion.demo");
-        return host.addPanel({"demo", "算法演示", "pulse", akrion::sdk::PanelLocation::Tool, 20,
+        return host.addPanel({"demo", QT_TRANSLATE_NOOP("Panels", "Algorithm demo"), "pulse", akrion::sdk::PanelLocation::Tool, 20,
                               QUrl::fromLocalFile(host.packagePath() + "/Panel.qml"), panel.get(),
-                              "running", "运行中", "未运行"});
+                              "running", QT_TRANSLATE_NOOP("Panels", "Running"), QT_TRANSLATE_NOOP("Panels", "Idle")});
     }
     return true;
 }

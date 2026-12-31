@@ -56,7 +56,7 @@ bool WaveformPlugin::start(sdk::Host &host, QString *) {
         event.severity = e.value("severity") == "error" ? 2 : 0;
         controller->appendEvent(event);
     });
-    return host.addPanel({"plot", "波形", "wave", akrion::sdk::PanelLocation::Main, 10,
+    return host.addPanel({"plot", QT_TRANSLATE_NOOP("Panels", "Waveform"), "wave", akrion::sdk::PanelLocation::Main, 10,
                           QUrl::fromLocalFile(host.packagePath() + "/Panel.qml"), controller.get(),
                           "", "", ""});
 }

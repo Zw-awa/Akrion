@@ -39,13 +39,33 @@ C.ApplicationWindow {
     property int toolIndex: Math.max(0, tools.findIndex(p => p.key === toolKey))
     property int mainIndex: Math.max(0, mains.findIndex(p => p.key === mainKey))
     property bool sidebarOpen: U.Theme.value("sidebarOpen", true)
+    readonly property var pluginNames: ({
+        "akrion.serial": qsTr("Serial capture"),
+        "akrion.ndjson": qsTr("NDJSON decoder"),
+        "akrion.algorithms": qsTr("Algorithm demo"),
+        "akrion.records": qsTr("Record and replay"),
+        "akrion.waveform": qsTr("Waveform")
+    })
     property bool diagnosticsOpen: false
     property var diagnosticLines: []
     function toggleSidebar() {
         U.Preferences.setValue("sidebarOpen", !sidebarOpen);
     }
+    // An empty uiLanguage unloads the previous catalog and restores English source text.
+    function applyLanguage() {
+        Qt.uiLanguage = U.Preferences.uiLanguage === "en" ? "" : U.Preferences.uiLanguage;
+    }
+    Component.onCompleted: applyLanguage()
+    Connections {
+        target: U.Preferences
+        function onLanguageChanged() { window.applyLanguage(); }
+    }
+    function panelTitle(panel) {
+        return qsTranslate("Panels", panel.title);
+    }
     function activity(panel) {
-        return panel.activityProperty && panel.controller[panel.activityProperty] ? panel.activeLabel : panel.idleLabel;
+        const label = panel.activityProperty && panel.controller[panel.activityProperty] ? panel.activeLabel : panel.idleLabel;
+        return qsTranslate("Panels", label);
     }
     function openSettings() {
         settings.open();
@@ -96,7 +116,7 @@ C.ApplicationWindow {
             U.Button {
                 glyph: "sidebar"
                 flat: true
-                hint: "显示或收起工具栏 · Ctrl+B"
+                hint: qsTr("Toggle tools · Ctrl+B")
                 onClicked: window.toggleSidebar()
                 enabled: window.tools.length > 0
             }
@@ -104,7 +124,7 @@ C.ApplicationWindow {
                 id: workspaceTitle
                 Layout.fillHeight: true
                 verticalAlignment: Text.AlignVCenter
-                text: window.mains.length ? window.mains[window.mainIndex].title + " / 工作台" : "工作台"
+                text: window.mains.length ? qsTr("%1 / Workbench").arg(window.panelTitle(window.mains[window.mainIndex])) : qsTr("Workbench")
                 color: U.Theme.muted
                 Layout.fillWidth: true
                 elide: Text.ElideRight
@@ -136,12 +156,12 @@ C.ApplicationWindow {
                 }
             }
             U.Label {
-                text: "重启后应用插件变更"
+                text: qsTr("Restart to apply plugin changes")
                 visible: runtime.pending && window.width > 850
                 color: U.Theme.warning
             }
             U.Button {
-                text: "插件"
+                text: qsTr("Plugins")
                 glyph: "grid"
                 flat: true
                 onClicked: plugins.open()
@@ -149,7 +169,7 @@ C.ApplicationWindow {
             U.Button {
                 glyph: "settings"
                 flat: true
-                hint: "设置 · Ctrl+,"
+                hint: qsTr("Settings · Ctrl+,")
                 onClicked: settings.open()
             }
             U.Divider {
@@ -161,19 +181,19 @@ C.ApplicationWindow {
                 U.WindowButton {
                     objectName: "windowMinimize"
                     glyph: "minimize"
-                    text: "最小化"
+                    text: qsTr("Minimize")
                     onClicked: window.showMinimized()
                 }
                 U.WindowButton {
                     objectName: "windowMaximize"
                     glyph: window.visibility === Window.Maximized ? "restore" : "maximize"
-                    text: window.visibility === Window.Maximized ? "还原" : "最大化"
+                    text: window.visibility === Window.Maximized ? qsTr("Restore") : qsTr("Maximize")
                     onClicked: frame.toggleMaximized()
                 }
                 U.WindowButton {
                     objectName: "windowClose"
                     glyph: "close"
-                    text: "关闭"
+                    text: qsTr("Close")
                     destructive: true
                     onClicked: window.close()
                 }
@@ -242,7 +262,7 @@ C.ApplicationWindow {
                                 glyph: modelData.icon
                                 flat: true
                                 checked: window.toolIndex === index && window.sidebarOpen
-                                hint: modelData.title + (window.activity(modelData) ? " · " + window.activity(modelData) : "")
+                                hint: window.panelTitle(modelData) + (window.activity(modelData) ? " · " + window.activity(modelData) : "")
                                 onClicked: {
                                     if (window.toolIndex === index)
                                         window.toggleSidebar();
@@ -291,14 +311,14 @@ C.ApplicationWindow {
                             Layout.fillWidth: true
                             Layout.margins: 16
                             U.Label {
-                                text: window.tools.length ? window.tools[window.toolIndex].title : ""
+                                text: window.tools.length ? window.panelTitle(window.tools[window.toolIndex]) : ""
                                 font.bold: true
                                 Layout.fillWidth: true
                             }
                             U.Button {
                                 glyph: "close"
                                 flat: true
-                                hint: "收起工具栏"
+                                hint: qsTr("Collapse tools")
                                 implicitHeight: 24
                                 implicitWidth: 24
                                 onClicked: window.toggleSidebar()
@@ -340,7 +360,7 @@ C.ApplicationWindow {
                             U.Button {
                                 required property var modelData
                                 required property int index
-                                text: modelData.title
+                                text: window.panelTitle(modelData)
                                 flat: true
                                 checked: index === window.mainIndex
                                 onClicked: U.Preferences.setValue("selectedMain", modelData.key)
@@ -382,20 +402,20 @@ C.ApplicationWindow {
                                 Layout.alignment: Qt.AlignHCenter
                             }
                             U.Label {
-                                text: runtime.panels.length ? "为工作台添加一个视图" : "从一个插件开始"
+                                text: runtime.panels.length ? qsTr("Add a view to the workbench") : qsTr("Start with a plugin")
                                 font.pixelSize: 20
                                 font.bold: true
                                 Layout.alignment: Qt.AlignHCenter
                             }
                             U.Label {
-                                text: "安装你需要的工具，组成自己的工作台。"
+                                text: qsTr("Install tools to customize your workbench.")
                                 color: U.Theme.muted
                                 Layout.fillWidth: true
                                 wrapMode: Text.Wrap
                                 horizontalAlignment: Text.AlignHCenter
                             }
                             U.Button {
-                                text: "管理插件"
+                                text: qsTr("Manage plugins")
                                 primary: true
                                 Layout.alignment: Qt.AlignHCenter
                                 onClicked: plugins.open()
@@ -419,7 +439,7 @@ C.ApplicationWindow {
                     font.family: U.Theme.mono
                     font.pixelSize: 12
                     color: U.Theme.text
-                    text: window.diagnosticLines.join("\n") || "暂无诊断信息"
+                    text: window.diagnosticLines.map(line => qsTranslate("Status", line)).join("\n") || qsTr("No diagnostics yet")
                     background: Item {}
                 }
             }
@@ -443,14 +463,14 @@ C.ApplicationWindow {
                 color: U.Theme.muted
             }
             U.Label {
-                text: U.Preferences.error || runtime.message || "就绪"
+                text: qsTranslate("Status", U.Preferences.error || runtime.message) || qsTr("Ready")
                 elide: Text.ElideRight
                 Layout.fillWidth: true
                 font.pixelSize: 11
                 color: U.Preferences.error ? U.Theme.error : U.Theme.muted
             }
             U.Button {
-                text: window.diagnosticsOpen ? "收起诊断" : "诊断"
+                text: window.diagnosticsOpen ? qsTr("Hide diagnostics") : qsTr("Diagnostics")
                 flat: true
                 implicitHeight: 24
                 onClicked: window.diagnosticsOpen = !window.diagnosticsOpen
@@ -459,58 +479,291 @@ C.ApplicationWindow {
     }
     FolderDialog {
         id: folder
-        title: "选择插件文件夹"
-        onAccepted: runtime.install(selectedFolder.toString())
+        title: qsTr("Select plugin folder")
+        property string updateId: ""
+        onAccepted: {
+            if (updateId)
+                runtime.updatePlugin(updateId, selectedFolder.toString());
+            else
+                runtime.install(selectedFolder.toString());
+        }
     }
     U.Dialog {
         id: settings
         objectName: "settingsDialog"
         anchors.centerIn: parent
         width: Math.min(window.width - 32, 480)
-        height: Math.min(parent.height - 24, 420)
-        title: "设置"
+        height: Math.min(parent.height - 24, 550)
+        title: qsTr("Settings")
         standardButtons: C.Dialog.Close
-        U.ScrollView {
-            id: settingsScroll
+        property int section: 0
+        onOpened: section = 0
+        onSectionChanged: {
+            backupFeedback.stop();
+            if (section === 2)
+                U.Preferences.refreshBackup();
+        }
+        Timer {
+            id: backupFeedback
+            interval: 4000
+            property bool restored
+        }
+        function applyBackup(action) {
+            backupFeedback.stop();
+            const restore = action === "restore";
+            const success = restore ? U.Preferences.restoreBackup() : U.Preferences.createBackup(action === "replace");
+            if (success) {
+                backupFeedback.restored = restore;
+                backupFeedback.start();
+            }
+        }
+        ColumnLayout {
             anchors.fill: parent
-            contentWidth: availableWidth
-            ColumnLayout {
-                width: settingsScroll.availableWidth
-                spacing: 16
-                U.Label {
-                    text: "外观"
-                    font.bold: true
+            spacing: 14
+            RowLayout {
+                Layout.fillWidth: true
+                Repeater {
+                    model: [qsTr("General"), qsTr("Updates"), qsTr("Data")]
+                    U.Button {
+                        required property string modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        text: modelData
+                        flat: true
+                        checked: settings.section === index
+                        onClicked: settings.section = index
+                    }
                 }
-                U.Label {
-                    text: "选择适合当前环境的工作台主题。"
-                    color: U.Theme.muted
-                }
-                U.ComboBox {
-                    objectName: "themeSelector"
-                    Layout.fillWidth: true
-                    model: ["浅色", "深色", "跟随系统"]
-                    currentIndex: ["light", "dark", "system"].indexOf(U.Preferences.themeMode)
-                    onActivated: U.Preferences.themeMode = ["light", "dark", "system"][currentIndex]
-                }
-                U.Divider {
-                    Layout.fillWidth: true
-                }
-                U.Label {
-                    text: "工作区布局"
-                    font.bold: true
-                }
-                U.Button {
-                    text: "重置布局"
-                    onClicked: U.Preferences.resetLayout()
-                }
-                U.Label {
-                    text: "恢复侧栏宽度、面板选择和通道栏显示。"
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                    color: U.Theme.muted
+            }
+            U.ScrollView {
+                id: settingsScroll
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentWidth: availableWidth
+                ColumnLayout {
+                    width: settingsScroll.availableWidth
+                    spacing: 12
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: settings.section === 0
+                        spacing: 10
+                        U.Label {
+                            text: qsTr("Language")
+                            font.bold: true
+                        }
+                        U.ComboBox {
+                            objectName: "languageSelector"
+                            Layout.fillWidth: true
+                            Accessible.name: qsTr("Language")
+                            readonly property var codes: ["system", "zh-CN", "en"]
+                            model: codes
+                            labels: [qsTr("Follow system"), "简体中文", "English"]
+                            currentIndex: codes.indexOf(U.Preferences.language)
+                            onActivated: index => U.Preferences.language = codes[index]
+                        }
+                        U.Divider {
+                            Layout.fillWidth: true
+                        }
+                        U.Label {
+                            text: qsTr("Appearance")
+                            font.bold: true
+                        }
+                        U.Label {
+                            text: qsTr("Choose a workbench theme.")
+                            color: U.Theme.muted
+                        }
+                        U.ComboBox {
+                            objectName: "themeSelector"
+                            Layout.fillWidth: true
+                            model: ["light", "dark", "system"]
+                            labels: [qsTr("Light"), qsTr("Dark"), qsTr("Follow system")]
+                            currentIndex: model.indexOf(U.Preferences.themeMode)
+                            onActivated: U.Preferences.themeMode = model[currentIndex]
+                        }
+                        U.Divider {
+                            Layout.fillWidth: true
+                        }
+                        U.Label {
+                            text: qsTr("Workspace layout")
+                            font.bold: true
+                        }
+                        U.Button {
+                            text: qsTr("Reset layout")
+                            onClicked: U.Preferences.resetLayout()
+                        }
+                        U.Label {
+                            text: qsTr("Restore sidebar widths, selected panels and channel visibility.")
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                            color: U.Theme.muted
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: settings.section === 1
+                        spacing: 12
+                        U.Label {
+                            text: qsTr("Updates") + " · " + Qt.application.version
+                            font.bold: true
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            U.ComboBox {
+                                id: updateChannel
+                                objectName: "updateChannel"
+                                Layout.fillWidth: true
+                                Accessible.name: qsTr("Update channel")
+                                model: ["stable", "preview"]
+                                labels: [qsTr("Stable"), qsTr("Include previews")]
+                                currentIndex: U.Preferences.updateChannel === "preview" ? 1 : 0
+                                enabled: !runtime.updates.busy
+                                onActivated: index => U.Preferences.updateChannel = model[index]
+                            }
+                            U.Button {
+                                text: qsTr("Check for updates")
+                                enabled: !runtime.updates.busy
+                                onClicked: runtime.updates.check(updateChannel.model[updateChannel.currentIndex])
+                            }
+                        }
+                        U.Label {
+                            id: updateStatus
+                            readonly property var result: runtime.updates.result
+                            readonly property var formats: Object.keys(result.assets || {})
+                            readonly property string updateState: result.channel && result.channel !== updateChannel.model[updateChannel.currentIndex] ? "" : (result.status || "")
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            textFormat: Text.PlainText
+                            visible: text.length > 0
+                            text: {
+                                switch (updateState) {
+                                case "checking": return qsTr("Checking GitHub Releases…");
+                                case "current": return qsTr("You have the latest version.");
+                                case "empty": return qsTr("No releases on this channel yet.");
+                                case "available": return qsTr("Akrion %1 is available.").arg(result.latest);
+                                case "downloading": return qsTr("Downloading and verifying SHA-256…");
+                                case "downloaded": return qsTr("Verified download saved to %1").arg(result.path);
+                                case "error": return qsTr("Update failed: %1").arg(result.error);
+                                default: return "";
+                                }
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            visible: updateStatus.updateState === "available"
+                            U.ComboBox {
+                                id: updateFormat
+                                Layout.fillWidth: true
+                                visible: updateStatus.formats.length > 0
+                                Accessible.name: qsTr("Package format")
+                                model: updateStatus.formats
+                                currentIndex: model.length ? 0 : -1
+                            }
+                            U.Button {
+                                visible: updateFormat.visible
+                                text: qsTr("Download")
+                                onClicked: runtime.updates.download(updateFormat.model[updateFormat.currentIndex], "")
+                            }
+                            U.Button {
+                                text: qsTr("Release notes")
+                                onClicked: Qt.openUrlExternally(updateStatus.result.page)
+                            }
+                        }
+                        U.Button {
+                            visible: updateStatus.updateState === "downloaded"
+                            text: qsTr("Open download folder")
+                            onClicked: Qt.openUrlExternally(updateStatus.result.folder)
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: settings.section === 2
+                        spacing: 12
+                        U.Label {
+                            text: qsTr("Profile folder")
+                            font.bold: true
+                        }
+                        U.Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WrapAnywhere
+                            textFormat: Text.PlainText
+                            text: U.Preferences.profilePath
+                            color: U.Theme.muted
+                        }
+                        U.Button {
+                            text: qsTr("Open folder")
+                            onClicked: Qt.openUrlExternally(U.Preferences.profileFolder)
+                        }
+                        U.Divider { Layout.fillWidth: true }
+                        U.Label {
+                            text: qsTr("Workbench backup")
+                            font.bold: true
+                        }
+                        U.Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            text: qsTr("Save the language, theme, update channel and workspace layout in this profile.")
+                            color: U.Theme.muted
+                        }
+                        U.Label {
+                            objectName: "backupStatus"
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            text: {
+                                if (backupFeedback.running && !U.Preferences.error)
+                                    return backupFeedback.restored ? qsTr("Workbench settings restored.") : qsTr("Backup saved.");
+                                return U.Preferences.backupTime ? qsTr("Last backup: %1").arg(U.Preferences.backupTime) : qsTr("No backup yet");
+                            }
+                        }
+                        RowLayout {
+                            U.Button {
+                                objectName: "createWorkbenchBackup"
+                                text: qsTr("Back up now")
+                                onClicked: {
+                                    if (U.Preferences.backupTime)
+                                        confirmBackup.ask(false);
+                                    else
+                                        settings.applyBackup("create");
+                                }
+                            }
+                            U.Button {
+                                objectName: "restoreWorkbenchBackup"
+                                text: qsTr("Restore backup")
+                                enabled: !!U.Preferences.backupTime && !runtime.updates.busy
+                                onClicked: confirmBackup.ask(true)
+                            }
+                        }
+                    }
+                    U.Label {
+                        visible: !!U.Preferences.error
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                        color: U.Theme.error
+                        text: qsTranslate("Status", U.Preferences.error)
+                    }
                 }
             }
         }
+    }
+    U.Dialog {
+        id: confirmBackup
+        objectName: "confirmWorkbenchBackup"
+        property bool restoring
+        function ask(restore) {
+            restoring = restore;
+            open();
+        }
+        anchors.centerIn: parent
+        width: Math.min(window.width - 32, 420)
+        title: restoring ? qsTr("Restore backup") : qsTr("Back up now")
+        standardButtons: C.Dialog.Ok | C.Dialog.Cancel
+        U.Label {
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: confirmBackup.restoring ? qsTr("Replace your current workbench settings with the backup?") : qsTr("Replace the previous backup with your current workbench settings?")
+        }
+        onAccepted: settings.applyBackup(restoring ? "restore" : "replace")
     }
     U.Dialog {
         id: plugins
@@ -518,7 +771,7 @@ C.ApplicationWindow {
         anchors.centerIn: parent
         width: Math.min(window.width - 32, 720)
         height: Math.min(parent.height - 24, 560)
-        title: "插件"
+        title: qsTr("Plugins")
         standardButtons: C.Dialog.Close
         ColumnLayout {
             anchors.fill: parent
@@ -526,12 +779,15 @@ C.ApplicationWindow {
             RowLayout {
                 Layout.fillWidth: true
                 U.Button {
-                    text: "安装本地插件"
+                    text: qsTr("Install local plugin")
                     primary: true
-                    onClicked: folder.open()
+                    onClicked: {
+                        folder.updateId = "";
+                        folder.open();
+                    }
                 }
                 U.Button {
-                    text: "恢复默认组合"
+                    text: qsTr("Restore defaults")
                     onClicked: restore.open()
                 }
                 Item {
@@ -539,7 +795,7 @@ C.ApplicationWindow {
                 }
             }
             U.Label {
-                text: "启停与安装变更在重启后生效。请只安装可信的原生插件。"
+                text: qsTr("Restart to apply changes. Install native plugins only from trusted sources.")
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
                 color: U.Theme.muted
@@ -572,18 +828,34 @@ C.ApplicationWindow {
                                     Layout.fillWidth: true
                                     spacing: 4
                                     U.Label {
-                                        text: modelData.name
+                                        text: window.pluginNames[modelData.id] || modelData.name
                                         font.bold: true
                                     }
                                     U.Label {
-                                        text: modelData.id + " · " + (modelData.active ? "运行中" : "未运行") + (!modelData.installed ? " · 待卸载" : "")
+                                        text: modelData.id + " · " + modelData.version + " · " + (modelData.origin === "bundled" ? qsTr("Bundled") : modelData.origin === "manual" ? qsTr("Manual") : qsTr("Legacy")) + " · " + (modelData.active ? qsTr("Running") : qsTr("Idle")) + (!modelData.installed ? " · " + qsTr("Pending removal") : "")
                                         font.pixelSize: 11
                                         color: U.Theme.muted
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
                                     }
+                                    RowLayout {
+                                        visible: modelData.origin === "manual" && modelData.installed
+                                        enabled: !modelData.pending
+                                        U.Button {
+                                            text: qsTr("Update from folder")
+                                            onClicked: {
+                                                folder.updateId = modelData.id;
+                                                folder.open();
+                                            }
+                                        }
+                                        U.Button {
+                                            visible: modelData.rollbackAvailable
+                                            text: qsTr("Roll back")
+                                            onClicked: runtime.rollbackPlugin(modelData.id)
+                                        }
+                                    }
                                     U.Label {
-                                        text: modelData.error
+                                        text: qsTranslate("Status", modelData.error)
                                         visible: text.length > 0
                                         wrapMode: Text.Wrap
                                         Layout.fillWidth: true
@@ -591,12 +863,12 @@ C.ApplicationWindow {
                                     }
                                 }
                                 U.Button {
-                                    text: modelData.enabled ? "停用" : "启用"
+                                    text: modelData.enabled ? qsTr("Disable") : qsTr("Enable")
                                     enabled: modelData.installed
                                     onClicked: modelData.enabled ? confirm.change(modelData.id, false) : runtime.setEnabled(modelData.id, true)
                                 }
                                 U.Button {
-                                    text: "卸载"
+                                    text: qsTr("Uninstall")
                                     flat: true
                                     enabled: modelData.installed
                                     onClicked: confirm.change(modelData.id, true)
@@ -609,7 +881,7 @@ C.ApplicationWindow {
                         }
                     }
                     U.Label {
-                        text: "尚未安装插件"
+                        text: qsTr("No plugins installed")
                         visible: runtime.plugins.length === 0
                         padding: 24
                         color: U.Theme.muted
@@ -617,7 +889,7 @@ C.ApplicationWindow {
                 }
             }
             U.Label {
-                text: runtime.message
+                text: qsTranslate("Status", runtime.message)
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
                 color: U.Theme.muted
@@ -628,7 +900,7 @@ C.ApplicationWindow {
         id: confirm
         anchors.centerIn: parent
         width: Math.min(window.width - 32, 480)
-        title: "确认插件变更"
+        title: qsTr("Confirm plugin changes")
         standardButtons: C.Dialog.Ok | C.Dialog.Cancel
         property string pluginId
         property bool removing
@@ -637,7 +909,10 @@ C.ApplicationWindow {
             pluginId = id;
             removing = remove;
             const deps = runtime.dependents(id);
-            detail = (remove ? "卸载 " : "停用 ") + id + "。\n" + (deps.length ? "同时停用依赖插件：\n" + deps.join("\n") + "\n" : "") + "重启后生效，数据与设置保留。";
+            detail = (remove ? qsTr("Uninstall %1?") : qsTr("Disable %1?")).arg(id) + "\n";
+            if (deps.length)
+                detail += qsTr("These plugins will also be disabled:") + "\n" + deps.join("\n") + "\n";
+            detail += qsTr("Changes apply after restart. Your data and settings are preserved.");
             open();
         }
         U.Label {
@@ -651,12 +926,12 @@ C.ApplicationWindow {
         id: restore
         anchors.centerIn: parent
         width: Math.min(window.width - 32, 440)
-        title: "恢复默认组合"
+        title: qsTr("Restore defaults")
         standardButtons: C.Dialog.Ok | C.Dialog.Cancel
         U.Label {
             width: parent.width
             wrapMode: Text.Wrap
-            text: "重新安装并启用官方插件，重启后生效。\n实验数据和第三方插件会保留。"
+            text: qsTr("Reinstall and enable the bundled plugins after restart. Recordings and third-party plugins are preserved.")
         }
         onAccepted: runtime.restoreDefaults()
     }

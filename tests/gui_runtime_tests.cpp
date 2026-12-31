@@ -16,9 +16,9 @@ int main(int argc, char **argv) {
     for (auto item : runtime.panels()) {
         auto panel = item.toMap();
         auto object = panel.value("controller").value<QObject *>();
-        if (panel.value("title") == QStringLiteral("算法演示"))
+        if (panel.value("key") == QStringLiteral("akrion.algorithms/demo"))
             source = object;
-        if (panel.value("title") == QStringLiteral("记录与回放"))
+        if (panel.value("key") == QStringLiteral("akrion.records/recording"))
             recorder = object;
         if (panel.value("primary").toBool())
             wave = object;

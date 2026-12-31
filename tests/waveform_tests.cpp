@@ -154,7 +154,7 @@ void testCrossingSnap() {
     const double maximum = group.value(QStringLiteral("maximum")).toDouble();
     const double crossingY = maximum / (maximum - minimum);
     controller.setCursorAt(normalizedCrossing, QStringLiteral("Signals"), crossingY, 800.0, 300.0);
-    check(controller.cursorSnapped() && controller.cursorSnapLabel().contains(QStringLiteral("交叉点")),
+    check(controller.cursorSnapped() && controller.cursorSnapLabel() == QStringLiteral("Snapped to intersection"),
           "cursor prioritizes an interpolated crossing inside the snap radius");
 }
 

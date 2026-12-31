@@ -77,6 +77,7 @@ struct CliContext {
     QTextStream out{stdout};
     QTextStream err{stderr};
     bool json = false;
+    bool headless = false;
     bool verbose = false;
     QString command;
     RunStore store;
@@ -657,7 +658,9 @@ int commandReplay(akrion::sdk::Host &host, CliContext &context, const QCommandLi
                 if (!(delivered = host.emitFrame(toJson(frame), &error)))
                     return false;
                 ++replayed;
-                if (emitFrames)
+                if (emitFrames && context.headless)
+                    streamEvent(context, "frame", toJson(frame));
+                else if (emitFrames)
                     writeJsonLine(context.out, toJson(frame));
                 return true;
             },
@@ -670,10 +673,14 @@ int commandReplay(akrion::sdk::Host &host, CliContext &context, const QCommandLi
                            {QStringLiteral("frames"), static_cast<qint64>(replayed)},
                            {QStringLiteral("interrupted"), g_interrupted.load()}};
     if (g_interrupted.load()) {
+        if (context.headless)
+            return fail(context, kInterrupted, "Replay interrupted", data);
         streamEvent(context, QStringLiteral("interrupted"), data);
         return kInterrupted;
     }
-    if (context.json)
+    if (context.headless)
+        succeed(context, data);
+    else if (context.json)
         streamEvent(context, QStringLiteral("completed"), data);
     else
         context.out << "Replayed " << replayed << " frame(s).\n";
@@ -685,7 +692,7 @@ int commandReplay(akrion::sdk::Host &host, CliContext &context, const QCommandLi
 
 int recordsCommand(akrion::sdk::Host &host, Recorder &recorder, const QStringList &args) {
     QCoreApplication::setApplicationName(QStringLiteral("akrion"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("0.3.0"));
+    QCoreApplication::setApplicationVersion(QStringLiteral(AKRION_VERSION));
     QCoreApplication::setOrganizationName(QStringLiteral("Akrion"));
     installInterruptHandler();
 
@@ -695,6 +702,7 @@ int recordsCommand(akrion::sdk::Host &host, Recorder &recorder, const QStringLis
         "Commands: doctor, ports, components, init, record, demo, validate, runs list, "
         "runs show, replay, export, pack, unpack"));
     parser.addHelpOption();
+    parser.addOption({"headless", "Require bounded capture in automation"});
     parser.addVersionOption();
     parser.addPositionalArgument(QStringLiteral("command"), QStringLiteral("Command to execute"));
     parser.addPositionalArgument(QStringLiteral("arguments"), QStringLiteral("Command arguments"),
@@ -737,6 +745,12 @@ int recordsCommand(akrion::sdk::Host &host, Recorder &recorder, const QStringLis
          QStringLiteral("sha256")},
     });
     if (!parser.parse(QStringList{"akrion"} + args)) {
+        if (args.contains("--json")) {
+            CliContext context;
+            context.json = true;
+            context.command = args.value(args.value(0) == "--headless" ? 2 : 0);
+            return fail(context, 2, parser.errorText());
+        }
         QTextStream(stderr) << parser.errorText() << Qt::endl;
         return 2;
     }
@@ -754,6 +768,7 @@ int recordsCommand(akrion::sdk::Host &host, Recorder &recorder, const QStringLis
     const auto storeRoot = parser.value(QStringLiteral("store"));
     CliContext context;
     context.json = parser.isSet(QStringLiteral("json"));
+    context.headless = parser.isSet("headless");
     context.verbose = parser.isSet(QStringLiteral("verbose"));
     context.command = command;
     context.store = RunStore(storeRoot);
@@ -761,6 +776,8 @@ int recordsCommand(akrion::sdk::Host &host, Recorder &recorder, const QStringLis
     if (command == QStringLiteral("init"))
         return commandInit(context, parser, positional);
     if (command == "record" || command == "demo") {
+        if (command == "record" && parser.isSet("headless") && !parser.isSet("duration"))
+            return fail(context, 2, "Headless recording requires --duration");
         RunConfig config = defaultConfig();
         QString error;
         if (parser.isSet("config") && !readConfig(parser.value("config"), &config, &error))

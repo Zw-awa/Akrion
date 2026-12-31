@@ -46,7 +46,11 @@ int main(int argc, char **argv) {
     engine.rootContext()->setContextProperty("runtime", &runtime);
     bool warnings = false;
     QObject::connect(&engine, &QQmlEngine::warnings,
-                     [&](const QList<QQmlError> &) { warnings = true; });
+                     [&](const QList<QQmlError> &errors) {
+                         warnings = true;
+                         for (const auto &error : errors)
+                             QTextStream(stderr) << error.toString() << Qt::endl;
+                     });
     engine.load(QUrl("qrc:/qml/qml/Shell.qml"));
     if (engine.rootObjects().isEmpty())
         return 2;
@@ -97,6 +101,51 @@ int main(int argc, char **argv) {
         return 9;
     int panelChanges = 0;
     QObject::connect(&runtime, &akrion::host::Runtime::panelsChanged, [&] { ++panelChanges; });
+    auto settings = root->findChild<QObject *>("settingsDialog");
+    auto demoToggle = visualFind(root->contentItem(), "demoToggle");
+    if (!settings || !demoToggle)
+        return 39;
+    QMetaObject::invokeMethod(root, "openSettings");
+    settle();
+    auto selector = settings->findChild<QObject *>("languageSelector");
+    if (!selector)
+        return 40;
+    for (int index : {2, 1, 2, 0}) {
+        if (!QMetaObject::invokeMethod(selector, "activated", Q_ARG(int, index)))
+            return 41;
+        settle();
+        const bool chinese = preferences.uiLanguage() == "zh-CN";
+        if (preferences.language() != QStringList{"system", "zh-CN", "en"}.at(index) ||
+            selector->property("currentIndex").toInt() != index ||
+            settings->property("title") != (chinese ? "设置" : "Settings") ||
+            demoToggle->property("text") != (chinese ? "停止演示" : "Stop demo")) {
+            QTextStream(stderr) << "Language selection " << index << " returned "
+                                << selector->property("currentIndex").toInt() << " "
+                                << preferences.language() << " " << settings->property("title").toString()
+                                << " " << demoToggle->property("text").toString() << Qt::endl;
+            return 42;
+        }
+    }
+    settings->setProperty("section", 2);
+    settle();
+    auto status = settings->findChild<QObject *>("backupStatus");
+    auto createBackup = settings->findChild<QObject *>("createWorkbenchBackup");
+    auto restoreBackup = settings->findChild<QObject *>("restoreWorkbenchBackup");
+    auto confirmation = root->findChild<QObject *>("confirmWorkbenchBackup");
+    if (!status || !createBackup || !restoreBackup || !confirmation || !createBackup->property("visible").toBool() ||
+        !QMetaObject::invokeMethod(createBackup, "clicked") || preferences.backupTime().isEmpty())
+        return 43;
+    const auto savedStatus = status->property("text").toString();
+    if (savedStatus != (preferences.uiLanguage() == "zh-CN" ? "备份已保存。" : "Backup saved."))
+        return 45;
+    preferences.setLanguage("en");
+    if (!QMetaObject::invokeMethod(restoreBackup, "clicked") || !confirmation->property("visible").toBool() ||
+        !QMetaObject::invokeMethod(confirmation, "accept") || preferences.language() != "system")
+        return 44;
+    if (status->property("text").toString() !=
+        (preferences.uiLanguage() == "zh-CN" ? "已恢复工作台设置。" : "Workbench settings restored."))
+        return 46;
+    QMetaObject::invokeMethod(settings, "close");
     for (auto mode : QStringList{"dark", "light", "system"}) {
         preferences.setThemeMode(mode);
         preferences.setValue("selectedTool", "akrion.records/recording");

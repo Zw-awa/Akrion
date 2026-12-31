@@ -686,7 +686,7 @@ void WaveformController::setCursorAt(
     m_cursorYPosition = qBound(0.0, (maximum - best.value) / valueSpan, 1.0);
     m_cursorHasPoint = true;
     m_cursorSnapped = best.crossing;
-    m_cursorSnapLabel = best.crossing ? QStringLiteral("已吸附交叉点") : QString();
+    m_cursorSnapLabel = best.crossing ? QT_TRANSLATE_NOOP("WaveformPanel", "Snapped to intersection") : QString();
     setCursorSample(best.sample, &best.values, &best.valid);
     emit renderNeeded();
 }

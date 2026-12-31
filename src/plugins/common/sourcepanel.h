@@ -1,6 +1,7 @@
 #pragma once
 #include <QDateTime>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <QVariantMap>
 #include <akrion/plugin.hpp>
 class SourcePanel : public QObject {
@@ -24,7 +25,7 @@ class SourcePanel : public QObject {
         auto config = QJsonObject::fromVariantMap(values);
         source = host.createSource(sourceId);
         if (!source) {
-            status = "Source unavailable";
+            status = QT_TRANSLATE_NOOP("Status", "Source unavailable");
             emit changed();
             return false;
         }
@@ -43,7 +44,7 @@ class SourcePanel : public QObject {
             return false;
         }
         timer.start();
-        status = "Running";
+        status = QT_TRANSLATE_NOOP("Status", "Running");
         emit changed();
         return true;
     }
@@ -53,7 +54,7 @@ class SourcePanel : public QObject {
             source->close();
             source.reset();
             host.endStream();
-            status = "Stopped";
+            status = QT_TRANSLATE_NOOP("Status", "Stopped");
             emit changed();
         }
     }
@@ -62,15 +63,22 @@ class SourcePanel : public QObject {
 
   private:
     void pump() {
-        if (!source)
-            return;
+        // Drain bursts without monopolizing the GUI thread. Each read and all
+        // plugin callbacks stay on the owning thread, preserving stream order.
+        QElapsedTimer elapsed;
+        elapsed.start();
+        for (int batch = 0; source && batch < 16 && elapsed.nsecsElapsed() < 2000000; ++batch) {
+            if (!pumpOne()) return;
+        }
+    }
+    bool pumpOne() {
         auto result = source->read(0);
         if (result.status == akrion::sdk::ReadStatus::Timeout)
-            return;
+            return false;
         QString error = result.error;
         if (result.status == akrion::sdk::ReadStatus::Data &&
             host.ingest(result.bytes, quint64(QDateTime::currentMSecsSinceEpoch()) * 1000, &error))
-            return;
+            return true;
         const bool failed = result.status != akrion::sdk::ReadStatus::End;
         if (failed)
             host.diagnostic("source_error", error);
@@ -79,6 +87,7 @@ class SourcePanel : public QObject {
             status = error;
             emit changed();
         }
+        return false;
     }
     akrion::sdk::Host &host;
     QString sourceId, status;
